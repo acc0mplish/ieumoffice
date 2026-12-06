@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createEditor } from '@rhwp/editor'
 import type { ChromeVisibility, RhwpEditor } from '@rhwp/editor'
 import type { Params } from '@genoffice/i18n'
@@ -23,6 +23,7 @@ import {
 import { createDefaultOptions } from '@genoffice/print-layout/plan'
 import { HwpAiDock } from './ai/AiDock'
 import { DocCheckPanel } from './check/DocCheckPanel'
+import { useMenuDock } from './menu-dock'
 import { createAgentBridge } from './ai/agent-bridge'
 import { afterPrefillTaken, easyWordsRequest, type AiPrefill } from './ai/easy-words'
 import {
@@ -237,6 +238,7 @@ function bytesOfBase64(text: string): Uint8Array {
 
 export default function App() {
   const { t, lang } = useI18n()
+  const appRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<RhwpEditor | null>(null)
   const savingRef = useRef(false)
@@ -371,6 +373,18 @@ export default function App() {
       }),
     [pluginBridge],
   )
+  /** the app's buttons over the right end of the editor's menu-tab row (menu-dock.ts) */
+  const editorFrame = useCallback(() => editorRef.current?.element ?? null, [])
+  const reserveMenuSpace = useCallback(
+    (width: number) => pluginBridge.reserveMenuSpace(width),
+    [pluginBridge],
+  )
+  const { toolsRef: topbarToolsRef, dock: menuDock } = useMenuDock({
+    active: phase === 'ready',
+    reserve: reserveMenuSpace,
+    frame: editorFrame,
+    container: appRef,
+  })
 
   // the shell's split panes: tell it whenever this pane gains focus
   useSplitPaneFocusPing()
@@ -2070,7 +2084,18 @@ export default function App() {
   )
 
   return (
-    <div className={`hwp-app${presenting ? ' hwp-presenting' : ''}`} data-phase={phase}>
+    <div
+      ref={appRef}
+      className={`hwp-app${presenting ? ' hwp-presenting' : ''}`}
+      data-phase={phase}
+      style={
+        menuDock.mode === 'docked'
+          ? ({
+              '--hwp-menu-row-end': `${menuDock.top + menuDock.height}px`,
+            } as CSSProperties)
+          : undefined
+      }
+    >
       {phase === 'ready' && passwordDialog && (
         <DocumentPasswordDialog
           lang={lang}
@@ -2085,51 +2110,67 @@ export default function App() {
         />
       )}
       {phase === 'ready' && (
-        <div className="hwp-topbar">
-          <WorkpaneToggle open={workpaneOpen} onToggle={() => setWorkpaneOpen((open) => !open)} />
-          <button
-            type="button"
-            className="hwp-topbar-button"
-            aria-pressed={checkOpen}
-            onClick={() => setCheckOpen((open) => !open)}
-          >
-            {t('checkTitle')}
-          </button>
-          <MemoToggle open={memoOpen} onToggle={() => setMemoOpen((open) => !open)} />
-          {macroRecording && (
-            <div className="hwp-macro-recording-badge" data-testid="macro-recording-badge">
-              <span className="hwp-macro-recording-dot" aria-hidden="true" />
-              <span>{translateMacro(lang, 'recordingBadge')}</span>
-              <button
-                type="button"
-                className="hwp-macro-recording-stop"
-                data-testid="macro-recording-stop-btn"
-                onClick={() => void stopRecordingAndOpenEditor()}
-              >
-                {translateMacro(lang, 'recordingStopBtn')}
-              </button>
-            </div>
-          )}
-          <QuickPrintButton
-            lang={lang}
-            align="right"
-            disabled={preview.open}
-            listPrinters={window.hwpApi?.printLayout?.listPrinters}
-            prefStore={window.hwpApi?.printLayout}
-            getPageCount={getHwpPageCount}
-            onOpenDialog={(dest) => void openPreview(dest)}
-            onQuickPrint={runQuickPrintHwp}
-            onNoPrinter={(text) => setNotice({ tone: 'info', text })}
-          />
-          <label className={`autosave-toggle${autoSave ? ' on' : ''}`} data-tip={t('autoSaveTip')}>
-            <span className="autosave-knob" />
-            <span className="autosave-text">{t('autoSave')}</span>
-            <input
-              type="checkbox"
-              checked={autoSave}
-              onChange={(e) => setAutoSave(e.target.checked)}
+        // the app's own buttons: over the right end of the editor's menu-tab row when they
+        // fit there (menu-dock.ts), else a row of their own above the editor
+        <div
+          className={`hwp-topbar hwp-topbar-${menuDock.mode}`}
+          data-testid="hwp-topbar"
+          data-dock={menuDock.mode}
+          style={
+            menuDock.mode === 'docked'
+              ? { top: menuDock.top, right: menuDock.right, height: menuDock.height }
+              : undefined
+          }
+        >
+          <div ref={topbarToolsRef} className="hwp-topbar-tools">
+            <WorkpaneToggle open={workpaneOpen} onToggle={() => setWorkpaneOpen((open) => !open)} />
+            <button
+              type="button"
+              className="hwp-topbar-button"
+              aria-pressed={checkOpen}
+              onClick={() => setCheckOpen((open) => !open)}
+            >
+              {t('checkTitle')}
+            </button>
+            <MemoToggle open={memoOpen} onToggle={() => setMemoOpen((open) => !open)} />
+            {macroRecording && (
+              <div className="hwp-macro-recording-badge" data-testid="macro-recording-badge">
+                <span className="hwp-macro-recording-dot" aria-hidden="true" />
+                <span>{translateMacro(lang, 'recordingBadge')}</span>
+                <button
+                  type="button"
+                  className="hwp-macro-recording-stop"
+                  data-testid="macro-recording-stop-btn"
+                  onClick={() => void stopRecordingAndOpenEditor()}
+                >
+                  {translateMacro(lang, 'recordingStopBtn')}
+                </button>
+              </div>
+            )}
+            <QuickPrintButton
+              lang={lang}
+              align="right"
+              disabled={preview.open}
+              listPrinters={window.hwpApi?.printLayout?.listPrinters}
+              prefStore={window.hwpApi?.printLayout}
+              getPageCount={getHwpPageCount}
+              onOpenDialog={(dest) => void openPreview(dest)}
+              onQuickPrint={runQuickPrintHwp}
+              onNoPrinter={(text) => setNotice({ tone: 'info', text })}
             />
-          </label>
+            <label
+              className={`autosave-toggle${autoSave ? ' on' : ''}`}
+              data-tip={t('autoSaveTip')}
+            >
+              <span className="autosave-knob" />
+              <span className="autosave-text">{t('autoSave')}</span>
+              <input
+                type="checkbox"
+                checked={autoSave}
+                onChange={(e) => setAutoSave(e.target.checked)}
+              />
+            </label>
+          </div>
         </div>
       )}
       <div className="app-main">

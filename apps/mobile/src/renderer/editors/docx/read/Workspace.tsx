@@ -8,6 +8,7 @@ import {
   type ComponentType,
   type CSSProperties,
 } from 'react'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import { Sheet } from '../../../components/Sheet'
 import { Button, DocSkeleton, FloatingSurface, iconPx, useFloatingReporter } from '../../../ds'
 import { useMobileLocale } from '../../../i18n'
@@ -58,6 +59,7 @@ interface Props extends EditorWorkspaceProps {
   Toolbar: ComponentType<DocxToolbarProps> | null
   pickImage(): Promise<DocxPickedImage | null>
   editability: Promise<DocxEditability | null>
+  initialLocation?: DocumentJumpTarget
 }
 
 const BLOCK_REASONS: Record<DocxEditBlock, MobileStringKey> = {
@@ -83,6 +85,7 @@ export default function Workspace({
   docKey,
   openedAt,
   savedPageBytes,
+  initialLocation,
 }: Props) {
   const { t } = useMobileLocale()
   const [loaded, setLoaded] = useState<DocxReadResult | null>(null)
@@ -98,7 +101,13 @@ export default function Workspace({
   const [fitted, setFitted] = useState(true)
   // what the placeholder waits for: the opening, later the other view
   const [waitingSince, setWaitingSince] = useState(openedAt)
-  const [layout, setLayout] = useState(() => docxViewLayout(window.localStorage, docKey))
+  const [layout, setLayout] = useState(() =>
+    initialLocation?.kind === 'docx' ? 'flow' : docxViewLayout(window.localStorage, docKey),
+  )
+  const initialJumpDoneRef = useRef(false)
+  const [jumpHighlight, setJumpHighlight] = useState<{ matches: Range[]; current: number } | null>(
+    null,
+  )
   const layoutKey = useRef(docKey)
   const pageView = useRef<DocxPageHandle>(null)
   const editorElement = useRef<HTMLElement | undefined>(editorContainer)
@@ -235,7 +244,28 @@ export default function Workspace({
         : []
     setMatches(ranges)
     setCurrent(0)
+    if (find) setJumpHighlight(null)
   }, [query, find, flowReady, editor])
+
+  useEffect(() => {
+    if (
+      initialJumpDoneRef.current ||
+      !flowReady ||
+      !flow.current ||
+      editor ||
+      showingPages ||
+      initialLocation?.kind !== 'docx'
+    ) {
+      return
+    }
+    initialJumpDoneRef.current = true
+    const needle = initialLocation.query.trim()
+    if (!needle) return
+    const ranges = findInRenderedText(flow.current, needle)
+    if (ranges.length === 0) return
+    const idx = Math.min(Math.max(0, initialLocation.occurrence ?? 0), ranges.length - 1)
+    setJumpHighlight({ matches: ranges, current: idx })
+  }, [flowReady, editor, showingPages, initialLocation])
 
   return (
     <EditorShell
@@ -330,6 +360,9 @@ export default function Workspace({
         />
         {Toolbar && editor && editing && <Toolbar handle={editor} pickImage={pickImage} />}
       </div>
+      {!find && !editor && jumpHighlight && (
+        <FindHighlight matches={jumpHighlight.matches} current={jumpHighlight.current} />
+      )}
       <Sheet
         open={find && !editor}
         title={t('webFindQuery')}

@@ -33,6 +33,7 @@ import { OpeningOverlay } from './layer/OpeningOverlay'
 import { ReceiveScreen } from './layer/ReceiveScreen'
 import { TipLayer } from './layer/TipLayer'
 import { ensureLoaded, setEditorOn, updateHomePrefs, useHomePrefs } from './prefsStore'
+import { cancelStaleDocSearchesOnAttach } from '../search/searchStore'
 
 export type HomeAppScreen = 'home' | 'editor' | 'settings'
 
@@ -77,6 +78,7 @@ export function HomeAppLayer({
   useEffect(() => () => setHomeRuntime(null), [])
   useEffect(() => {
     void ensureLoaded(client)
+    cancelStaleDocSearchesOnAttach(client)
   }, [client])
   const docKey = activeDoc?.session.docKey ?? null
   useEffect(() => {

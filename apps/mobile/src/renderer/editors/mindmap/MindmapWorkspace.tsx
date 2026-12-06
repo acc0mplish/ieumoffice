@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from 'react'
 import { themeLook } from '@genoffice/xmind-engine'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import {
   IconEdit,
   IconFileText,
@@ -61,6 +62,7 @@ import './mindmap.css'
 export interface MindmapWorkspaceProps {
   readonly doc: MindmapDocumentController
   readonly workspaceProps: EditorWorkspaceProps
+  readonly initialLocation?: DocumentJumpTarget
 }
 
 type SidePanelKind = 'none' | 'format' | 'theme'
@@ -70,7 +72,7 @@ type SidePanelKind = 'none' | 'format' | 'theme'
  * Format & Theme/Layout sheets (docked 360px side panel on >=840px), insert tiles, and topic
  * field sheets.
  */
-export function MindmapWorkspace({ doc, workspaceProps }: MindmapWorkspaceProps) {
+export function MindmapWorkspace({ doc, workspaceProps, initialLocation }: MindmapWorkspaceProps) {
   const { frame, mode, canEdit } = workspaceProps
   const { t } = useMobileLocale()
   const { isTablet } = useViewportLayout()
@@ -184,6 +186,26 @@ export function MindmapWorkspace({ doc, workspaceProps }: MindmapWorkspaceProps)
   useEffect(() => {
     if (doc.recovered) doc.host.markDirty(true)
   }, [doc])
+
+  const initialJumpDoneRef = useRef(false)
+  useEffect(() => {
+    if (initialJumpDoneRef.current || initialLocation?.kind !== 'xmind') return
+    const targetTab = tabs[initialLocation.sheetIndex] ?? tabs[0]
+    if (!targetTab) return
+    if (activeKey !== targetTab.key) {
+      doc.setActiveSheet(targetTab.key)
+      return
+    }
+    const controller = doc.getController(targetTab.key)
+    if (!controller) return
+    initialJumpDoneRef.current = true
+    if (initialLocation.topicId) {
+      const topicId = initialLocation.topicId
+      requestAnimationFrame(() => {
+        controller.focusTopic(topicId)
+      })
+    }
+  }, [doc, tabs, activeKey, activeController, initialLocation])
 
   const requireSelectedTopic = (): string | null => {
     if (selectedTopicId) return selectedTopicId

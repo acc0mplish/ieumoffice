@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { WEB_EXPORT_MIME, saveNewFile, type MobileHtmlApi } from '@genoffice/mobile-bridge/html'
 import { isMobileCommandError, type MobileDocSession } from '@genoffice/mobile-bridge/transport'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type { ConversionReport } from '@genoffice/odt-engine'
 import { compileOps } from '../../../../../html/src/renderer/document/ops'
 import type { ParseMap } from '../../../../../html/src/renderer/document/parse-map'
@@ -180,7 +181,9 @@ export function startHtmlDocument(
   htmlApi: MobileHtmlApi,
   openedSession: MobileDocSession,
   opened: PreparedHtmlSource,
+  initialLocation?: DocumentJumpTarget,
 ): EditorDocument {
+  let pendingSearchJump = initialLocation?.kind === 'html' ? initialLocation : null
   const tNow = host.translate
   const showToast = host.showToast
   const setNoticeBanner = host.setNotice
@@ -735,6 +738,15 @@ export function startHtmlDocument(
     useEffect(() => {
       if (selectedSid === null || showSource) setStyleOpen(false)
     }, [selectedSid, showSource])
+
+    useEffect(() => {
+      const target = pendingSearchJump
+      if (!target || showSource) return
+      pendingSearchJump = null
+      const needle = target.query.trim()
+      if (!needle) return
+      previewHandleRef.current?.scrollToText(needle, target.occurrence ?? 0)
+    }, [showSource])
 
     // Back order (design system 5.11): StyleSheet -> Selection -> Edit mode -> Editor screen
     useBackLayer(selectedSid !== null, () => selectElement(null))

@@ -23,6 +23,7 @@ import {
   type RecoveryEntry,
 } from '@genoffice/mobile-bridge/transport'
 import { initialDocumentMode, type DocumentMode } from '@genoffice/mobile-bridge/view-edit-gate'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import { useMobileAi } from './ai/useMobileAi'
 import { HomeScreen } from './components/HomeScreen'
 import { ToastHost, useToast } from './components/Toast'
@@ -496,6 +497,8 @@ export function MobileApp({ client: injectedClient }: MobileAppProps) {
         returnToSettingsTab?: boolean
         /** Only in place of this opening (a lost document opened again). */
         replaces?: number
+        /** Jump target when opened from multi-document folder search. */
+        initialLocation?: DocumentJumpTarget
       },
     ): Promise<boolean> => {
       const gone = () =>
@@ -531,6 +534,7 @@ export function MobileApp({ client: injectedClient }: MobileAppProps) {
           isUntitled,
           lang: langRef.current,
           recoveryBytesBase64: options?.recoveryBytesBase64,
+          initialLocation: options?.initialLocation,
         })
       } catch (err) {
         discardStaged()
@@ -711,8 +715,8 @@ export function MobileApp({ client: injectedClient }: MobileAppProps) {
   const homeHost = useMemo<HomeHost>(
     () => ({
       client,
-      openSession: async (session) => {
-        await openLoadedSession(session)
+      openSession: async (session, options) => {
+        await openLoadedSession(session, { initialLocation: options?.initialLocation })
       },
       createNew: (format) => handleCreateNew(format),
       showToast: (input) => showToast(input),

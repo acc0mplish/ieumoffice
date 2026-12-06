@@ -21,7 +21,7 @@ export const htmlEditorKind: EditorKind = {
   hasAi: true,
   aiEditing: 'text',
   recoveryFormat: () => 'html',
-  async open({ session, client, isUntitled, recoveryBytesBase64 }) {
+  async open({ session, client, isUntitled, recoveryBytesBase64, initialLocation }) {
     const [{ base64ToBytes, createMobileHtmlApi }, { prepareHtmlSource, startHtmlDocument }] =
       await Promise.all([import('@genoffice/mobile-bridge/html'), import('./htmlDocument')])
     const htmlApi = createMobileHtmlApi(client)
@@ -45,7 +45,7 @@ export const htmlEditorKind: EditorKind = {
     const prepared = prepareHtmlSource({ text, readOnly })
     return {
       noticeKey: prepared.noticeKey,
-      start: (host) => startHtmlDocument(host, htmlApi, session, prepared),
+      start: (host) => startHtmlDocument(host, htmlApi, session, prepared, initialLocation),
     }
   },
 }

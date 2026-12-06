@@ -1,6 +1,7 @@
 // The PDF editor kind. This file stays light: PDF.js and the viewer load on the
 // first PDF open (dynamic import), so the app's start size does not grow.
 import type { Lang } from '@genoffice/i18n'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type { MobileClient, MobileDocFormat } from '@genoffice/mobile-bridge/transport'
 import { translateMobile, type MobileStringKey } from '../../i18n/strings'
 import { detectSystemLang, resolveInitialLang } from '../../settings/defaultPrefs'
@@ -61,7 +62,13 @@ export function createPdfEditorKind(deps: PdfKindDeps = {}): EditorKind {
     editable: true,
     hasAi: true,
     recoveryFormat: (_format: MobileDocFormat) => 'pdf',
-    async open({ session, client, isUntitled, recoveryBytesBase64 }): Promise<EditorOpened> {
+    async open({
+      session,
+      client,
+      isUntitled,
+      recoveryBytesBase64,
+      initialLocation,
+    }): Promise<EditorOpened> {
       const lang = await appLang(client)
       const [view, edit] = await Promise.all([import('./view'), import('./edit')])
       let model: PdfOpenedDocument
@@ -98,12 +105,18 @@ export function createPdfEditorKind(deps: PdfKindDeps = {}): EditorKind {
         // the switch did not go through: this PDF was never shown
         discard: release,
         start: (host) => {
+          const jumpLocation: DocumentJumpTarget | undefined =
+            initialLocation?.kind === 'pdf' ? initialLocation : undefined
           const doc = deps.documentOptions
-            ? view.startPdfDocument(host, model, deps.documentOptions)
+            ? view.startPdfDocument(host, model, {
+                ...deps.documentOptions,
+                ...(jumpLocation ? { initialLocation: jumpLocation } : {}),
+              })
             : edit.startPdfEditDocument(host, model, {
                 ...deps.edit,
                 session,
                 unlockProbe: deps.unlockProbe ?? view.pcUnlockProbe,
+                ...(jumpLocation ? { initialLocation: jumpLocation } : {}),
                 onModelReplaced: (next) => {
                   current = next
                 },

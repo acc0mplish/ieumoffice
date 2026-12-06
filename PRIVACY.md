@@ -686,13 +686,25 @@ Nothing in this list is uploaded by the app.
   Scan and cleaned on launch), temporary print PDFs
   (`ieum-tmp/print/`, removed when the print job finishes and on launch),
   temporary PDF share copies (`shared/pdf-<id>/`, cleaned on error or via
-  **Settings → Storage**), and local document preview thumbnails
+  **Settings → Storage**), temporary multi-document search staging files
+  (`ieum-tmp/search/`, removed immediately after each file is read and on
+  launch), and local document preview thumbnails
   (`ieum-tmp/thumbs/`, capped in count and size, never written for
   password-protected or distribution documents, and evicted when you remove a
   file from recent or favorites or delete it). All temporary files can also be
   cleared via **Settings → Storage**.
+- **Local multi-document search index and keyword presets**
+  (`search-index/` and `search-presets.json` in the app's private data
+  directory): compressed extracted text cached on demand when you search across
+  linked folders or device documents, so repeat searches run faster. The index
+  never leaves your device, is excluded from OS cloud backups (Android backup
+  rules and iOS `isExcludedFromBackup`), is never cached for password-protected
+  or distribution documents, is strictly isolated from AI features (AI never
+  reads the search index), is removed automatically when you unlink a folder or
+  after 30 days of inactivity (with 128 MiB LRU eviction), and can be cleared
+  at any time via **Settings → Storage**.
 
-You can delete recovery copies, temporary files, HWP backups, and saved AI
+You can delete recovery copies, temporary files, search index data, HWP backups, and saved AI
 results from **Settings**, or remove all app-private data by uninstalling the
 app.
 

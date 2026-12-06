@@ -231,7 +231,7 @@ button {
   /* Same 35px total row as the slides menu row (5px top padding + 30px tab line),
      so the ribbon bottom divider lands on the same y across tabs */
   /* 10px inset + 2px gap: QAT buttons land at the same x as slides */
-  padding: 5px 10px 0;
+  padding: 4px 12px 0;
   min-height: 35px;
   gap: 2px;
 }
@@ -278,7 +278,7 @@ button {
 .autosave-toggle {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   cursor: pointer;
   margin-left: 4px;
   margin-right: 4px;
@@ -329,7 +329,7 @@ button {
   position: relative;
   border: none;
   background: none;
-  padding: 7px 9px 6px;
+  padding: 8px 8px 6px;
   font-size: 13px;
   font-weight: 600;
   color: inherit;
@@ -483,7 +483,7 @@ button {
   background: none;
   border-radius: 4px;
   /* PowerPoint-density: minimal side padding (docs/slides ribbon parity) */
-  padding: 4px 7px 6px;
+  padding: 4px 8px 6px;
   font-size: 12px;
   cursor: pointer;
   color: var(--text);
@@ -502,7 +502,7 @@ button {
      edge of the button and rounds, while the label below stays outside */
   align-self: stretch;
   border-radius: 4px;
-  padding: 3px 4px;
+  padding: 4px 4px;
   margin: 0 -4px;
 }
 
@@ -589,7 +589,7 @@ button {
 }
 
 .rb-col-3 {
-  gap: 1px;
+  gap: 2px;
 }
 
 .rb-row {
@@ -600,7 +600,7 @@ button {
 
 /* default view picker (View tab): the fit mode a PDF without a saved position starts in */
 .rb-open-view {
-  gap: 3px;
+  gap: 4px;
   justify-content: center;
   margin-left: 6px;
   padding-left: 8px;
@@ -640,11 +640,11 @@ button {
 .rb-small {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   border: none;
   background: none;
   border-radius: 3px;
-  padding: 4px 7px;
+  padding: 4px 8px;
   font-size: 12px;
   line-height: 1.25;
   text-align: left;
@@ -655,7 +655,7 @@ button {
 }
 
 .rb-col-3 .rb-small {
-  padding: 2px 7px;
+  padding: 2px 8px;
   line-height: 1.2;
 }
 
@@ -704,7 +704,7 @@ button {
      45px as the smallest band that holds every tab unclipped; pdf's tallest
      compact content is the 26px zoom row, so it fits the same band) */
   height: 45px;
-  padding-top: 5px;
+  padding-top: 4px;
   padding-bottom: 1px;
 }
 
@@ -716,14 +716,14 @@ button {
   /* the label is taken out of flow entirely (below), so the button is just
      the icon row plus its padding */
   gap: 0;
-  padding: 2px 5px;
+  padding: 2px 6px;
 }
 
 .ribbon-compact .rb-big-icon {
   min-height: 22px;
   flex: none;
   /* the base padding is sized for the full band's taller icon plate */
-  padding: 1px 3px;
+  padding: 2px 4px;
   margin: 0 -2px;
 }
 
@@ -744,7 +744,7 @@ button {
 
 .ribbon-compact .rb-small {
   gap: 0;
-  padding: 3px 5px;
+  padding: 4px 6px;
 }
 
 .ribbon-compact .rb-small-icon svg {
@@ -767,7 +767,7 @@ button {
 
 /* Groups centre on the shorter band. */
 .ribbon-compact .ribbon-group {
-  padding: 0 3px;
+  padding: 0 4px;
 }
 
 /* `.rb-col` stacks two rows (the page-number/zoom block) that cannot fit a
@@ -800,7 +800,7 @@ button {
   font-size: 13px;
   cursor: pointer;
   color: var(--text-primary);
-  padding: 0 5px;
+  padding: 0 6px;
 }
 
 .rb-icon:hover:not(:disabled) {
@@ -881,7 +881,7 @@ button {
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   box-shadow: var(--pdf-shadow-menu);
-  padding: 5px;
+  padding: 4px;
 }
 
 .thumb-menu button {
@@ -953,7 +953,7 @@ button {
 .pdf-markup-colors {
   display: grid;
   grid-template-columns: repeat(8, 20px);
-  gap: 5px;
+  gap: 6px;
   padding: 0 12px 6px;
 }
 
@@ -1142,7 +1142,7 @@ button {
   gap: 6px;
   border: none;
   background: none;
-  padding: 5px 10px;
+  padding: 4px 12px;
   border-radius: 5px;
   font-size: 12px;
   color: var(--text);
@@ -1167,7 +1167,7 @@ button {
 .pdf-del-popup-sep {
   align-self: stretch;
   width: 1px;
-  margin: 3px 2px;
+  margin: 2px 2px;
   background: var(--border);
 }
 
@@ -1197,7 +1197,7 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   background: var(--pdf-toast-bg);
   color: var(--pdf-toast-text);
   font-size: 13px;
@@ -1422,7 +1422,7 @@ button {
   width: 150px;
   flex-shrink: 0;
   overflow-y: auto;
-  padding: 10px;
+  padding: 8px;
   background: var(--surface);
   border-right: 1px solid var(--border);
   user-select: none;
@@ -1476,8 +1476,8 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding-bottom: 10px;
+  gap: 4px;
+  padding-bottom: 8px;
   cursor: pointer;
   /* focusable for arrow-key page stepping; the active red border is the visual cue */
   outline: none;
@@ -1648,7 +1648,7 @@ button {
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
-  padding: 0 4px 6px 10px;
+  padding: 0 4px 6px 12px;
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
@@ -1661,15 +1661,15 @@ button {
 }
 
 /* Thumbnails header: the list itself scrolls, so the header sticks to its top.
- * Negative margins cancel the pane's 10px padding; the padding then lines the
- * label and button up with the outline header (pane 8px 4px + header 0 4px 6px 10px).
+ * Negative margins cancel the pane's 8px padding; the padding then lines the
+ * label and button up with the outline header (pane 8px 4px + header 0 4px 6px 12px).
  * Kept below .pdf-outline-header so this padding wins. */
 .pdf-thumbs-header {
   position: sticky;
-  top: -10px;
+  top: -8px;
   z-index: 1;
-  margin: -10px -10px 0;
-  padding: 8px 8px 6px 14px;
+  margin: -8px -8px 0;
+  padding: 8px 8px 6px 16px;
   background: var(--surface);
 }
 
@@ -1743,7 +1743,7 @@ button {
 }
 
 .pdf-pwd-desc {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
   font-size: 13px;
   line-height: 1.6;
   color: var(--color-text-secondary);
@@ -1874,7 +1874,7 @@ button {
 
 .pdf-pwd-dialog .pdf-modal-btn {
   height: 32px;
-  padding: 0 18px;
+  padding: 0 16px;
 }
 
 .tb-readonly {
@@ -1902,10 +1902,10 @@ button {
   border: 1px solid var(--border-strong);
   border-radius: 16px;
   box-shadow: var(--pdf-shadow-modal);
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 /* The print dialog carries the shared page layout panel: it scrolls inside the view */
@@ -1936,14 +1936,14 @@ button {
 }
 
 .pdf-modal.pdf-print-dialog.pdf-print-dialog-split > .pdf-modal-actions {
-  padding: 10px 16px;
+  padding: 8px 16px;
   border-top: 1px solid var(--border);
 }
 
 .pdf-print-dialog-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pdf-modal-title {
@@ -1961,7 +1961,7 @@ button {
 .pdf-modal-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-size: 13px;
   color: var(--text);
 }
@@ -2074,7 +2074,7 @@ button {
 
 .pdf-attachment-tag {
   margin-left: 6px;
-  padding: 1px 6px;
+  padding: 2px 6px;
   border-radius: 8px;
   background: var(--pdf-prop-bg);
   color: var(--text-secondary);
@@ -2091,7 +2091,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 0;
+  padding: 4px 0;
 }
 
 .pdf-perm-row > span:first-child {
@@ -2108,7 +2108,7 @@ button {
 .pdf-bates-preview {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -2138,7 +2138,7 @@ button {
   align-items: center;
   justify-content: center;
   height: 32px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid var(--color-border-default);
   border-radius: 12px;
   background: var(--color-bg-page);
@@ -2191,7 +2191,7 @@ button {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 6px;
+  padding: 4px 6px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -2423,7 +2423,7 @@ button {
   width: max-content;
   min-width: 220px;
   max-width: 320px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -2436,7 +2436,7 @@ button {
 .pdf-formdesign-props label {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .pdf-formdesign-props label > span {
@@ -2517,7 +2517,7 @@ button {
 
 .pdf-formdesign-remove {
   align-self: flex-start;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: none;
@@ -2669,7 +2669,7 @@ button {
   color: var(--text-muted);
   font-size: 16px;
   line-height: 1;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 4px;
   cursor: pointer;
   align-self: center;
@@ -2699,7 +2699,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 4px 10px 8px;
+  padding: 4px 12px 8px;
 }
 
 /* Inline rewrite of an existing comment; sits inside the comment's own padding */
@@ -2715,7 +2715,7 @@ button {
   resize: none;
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -2791,7 +2791,7 @@ button {
   background: none;
   color: var(--text-muted);
   line-height: 1;
-  padding: 3px 5px;
+  padding: 4px 6px;
   border-radius: 4px;
   cursor: pointer;
 }
@@ -2826,7 +2826,7 @@ button {
   resize: none;
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -2839,7 +2839,7 @@ button {
 
 .pdf-note-reply-send {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 8px;
   font-size: 13px;
 }
@@ -3064,10 +3064,10 @@ button {
   bottom: 100%;
   left: 0;
   display: flex;
-  gap: 5px;
+  gap: 6px;
   align-items: center;
-  margin-bottom: 5px;
-  padding: 5px 7px;
+  margin-bottom: 4px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
@@ -3397,7 +3397,7 @@ button {
   min-width: 0;
   height: 28px;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   padding: 0 8px;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
@@ -3455,14 +3455,14 @@ button {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   background: var(--pdf-prop-bg);
   border-radius: 6px;
 }
 
 .pdf-prop-row {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   font-size: 12px;
 }
 
@@ -3547,7 +3547,7 @@ button {
 
 .pdf-sign-tab {
   height: 28px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid var(--border-strong);
   border-radius: 5px;
   background: var(--surface);
@@ -3635,7 +3635,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 10px;
+  padding: 0 12px;
   overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
@@ -3786,7 +3786,7 @@ button {
 }
 
 .rb-big-icon .rb-caret {
-  margin-left: 3px;
+  margin-left: 2px;
   color: var(--text-dim);
 }
 
@@ -3877,7 +3877,7 @@ button {
   background: none;
   text-align: left;
   font-size: 13px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border-radius: 4px;
   cursor: pointer;
   color: var(--text);
@@ -3901,7 +3901,7 @@ button {
 
 /* Section name inside a ribbon dropdown (the PNG / JPG exports of the converter menu) */
 .rb-menu-heading {
-  padding: 4px 10px 2px;
+  padding: 4px 12px 2px;
   font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
@@ -3952,7 +3952,7 @@ button {
   min-height: 90px;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
-  padding: 7px 9px;
+  padding: 6px 8px;
   font-size: 13px;
   font-family: inherit;
   line-height: 1.5;
@@ -4436,7 +4436,7 @@ button {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px 10px 14px;
+  padding: 8px 12px 8px 16px;
   border-bottom: 1px solid var(--border);
   font-weight: 600;
   font-size: 14px;
@@ -4445,7 +4445,7 @@ button {
 .ai-panel-title {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   white-space: nowrap;
 }
 
@@ -4523,8 +4523,8 @@ button {
 }
 
 .ai-chat-empty {
-  margin-top: 36px;
-  padding: 0 10px;
+  margin-top: 32px;
+  padding: 0 12px;
   text-align: center;
   font-family: var(--gs-font-sans);
 }
@@ -4628,7 +4628,7 @@ button {
 .ai-md .ai-md-h {
   font-weight: 700;
   line-height: 1.3;
-  margin: 20px 0 8px;
+  margin: 16px 0 8px;
 }
 
 .ai-md .ai-md-h:first-child {
@@ -4637,19 +4637,19 @@ button {
 
 .ai-md ul,
 .ai-md ol {
-  margin-bottom: 20px;
-  padding-left: 20px;
+  margin-bottom: 16px;
+  padding-left: 24px;
 }
 
 .ai-md li {
-  margin-left: 20px;
+  margin-left: 16px;
   line-height: 28px;
 }
 
 /* inline code: neutral gray chip (deliberately not red), 2px below body size */
 .ai-md code {
   border-radius: 4px;
-  padding: 1px 6px;
+  padding: 2px 6px;
   background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
   font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
@@ -4690,14 +4690,14 @@ button {
 .pdf-sel-popup-sep {
   width: 1px;
   align-self: stretch;
-  margin: 3px 2px;
+  margin: 2px 2px;
   background: var(--border);
 }
 
 .pdf-sel-popup button.pdf-sel-ask {
   width: auto;
-  gap: 5px;
-  padding: 0 9px;
+  gap: 6px;
+  padding: 0 8px;
   font-size: 14px;
   font-weight: 500;
   color: var(--color-ai-action);
@@ -4705,8 +4705,8 @@ button {
 
 .pdf-sel-popup button.pdf-sel-note {
   width: auto;
-  gap: 5px;
-  padding: 0 9px;
+  gap: 6px;
+  padding: 0 8px;
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -4771,7 +4771,7 @@ button {
 .ai-ask-pop-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 7px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-8);
   background: var(--color-bg-page);
@@ -4792,7 +4792,7 @@ button {
 }
 
 .ai-ask-chip {
-  padding: 3px 9px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: transparent;
@@ -4812,7 +4812,7 @@ button {
 }
 
 .ai-ask-confirm {
-  padding: 5px 12px;
+  padding: 4px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-6);
   background: var(--color-ai-action);
@@ -4833,14 +4833,14 @@ button {
 /* ---- selection scope chip in the AI composer header (same look as docs/markdown) ---- */
 
 .ai-scope-row {
-  margin-bottom: 7px;
+  margin-bottom: 6px;
 }
 
 .ai-scope-hint {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
+  gap: 6px;
+  padding: 4px 12px;
   border-radius: var(--radius-30);
   background: var(--accent-soft);
   font-size: 12px;
@@ -4878,7 +4878,7 @@ button {
 
 .ai-scope-preview {
   margin-top: 6px;
-  padding: 7px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-8);
   background: var(--color-bg-page);
@@ -5051,7 +5051,7 @@ button {
   border-radius: var(--radius-16) var(--radius-16) 0 0;
   /* vertical gaps live on margin, not padding: textarea padding scrolls away
    * with the content, so clipped lines would sit flush against chips/footer */
-  padding: 0 14px;
+  padding: 0 16px;
   margin: 12px 0 4px;
   font-size: 14px;
   font-family: inherit;
@@ -5071,7 +5071,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px 8px 10px;
+  padding: 4px 8px 8px 12px;
 }
 
 .ai-input-hint {
@@ -5210,7 +5210,7 @@ button {
   border: 1px solid var(--pdf-error-border);
   border-radius: 4px;
   background: none;
-  padding: 1px 8px;
+  padding: 2px 8px;
   font-size: 12px;
   color: var(--pdf-error);
   cursor: pointer;
@@ -5225,7 +5225,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--color-border-default);
   border-radius: 12px;
   background: var(--color-bg-subtle);
@@ -5277,7 +5277,7 @@ button {
 }
 
 .status-item {
-  margin-right: 14px;
+  margin-right: 12px;
   flex-shrink: 0;
 }
 
@@ -5335,8 +5335,8 @@ button {
 .pdf-sig-banner {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 14px;
+  gap: 8px;
+  padding: 6px 16px;
   font-size: 13px;
   color: var(--text);
   background: var(--pdf-prop-bg);
@@ -5370,8 +5370,8 @@ button {
 .pdf-disk-change-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 14px;
+  gap: 8px;
+  padding: 6px 16px;
   font-size: 13px;
   color: var(--text);
   background: var(--pdf-prop-bg);
@@ -5392,7 +5392,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
+  padding: 8px;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -5414,7 +5414,7 @@ button {
 
 .pdf-sig-pill {
   flex-shrink: 0;
-  padding: 1px 8px;
+  padding: 2px 8px;
   border-radius: 10px;
   font-size: 11px;
   font-weight: 600;
@@ -5435,7 +5435,7 @@ button {
 
 .pdf-sig-problems {
   margin: 0;
-  padding-inline-start: 18px;
+  padding-inline-start: 16px;
   font-size: 12px;
   color: var(--text);
 }
@@ -5473,7 +5473,7 @@ button {
 }
 
 .pdf-cert-error {
-  padding: 6px 10px;
+  padding: 6px 12px;
   font-size: 12px;
   color: var(--danger);
   background: var(--danger-bg);
@@ -5491,7 +5491,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: 6px 12px;
   margin: 0;
   padding: 0;
   border: none;
@@ -5534,7 +5534,7 @@ button {
 .pdf-convert-ai {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pdf-convert-ai-state {
@@ -5575,7 +5575,7 @@ button {
 
 .pdf-convert-warnings {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -5636,7 +5636,7 @@ button {
 
 .pdf-ai-read-summary {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -5676,8 +5676,8 @@ button {
 .pdf-job-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 14px;
+  gap: 8px;
+  padding: 6px 16px;
   font-size: 13px;
   color: var(--text);
   background: var(--pdf-prop-bg);
@@ -5697,7 +5697,7 @@ button {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .pdf-job-strip-detail {
@@ -5755,7 +5755,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   font-size: 13px;
   color: var(--text);
   border: 1px solid var(--pdf-sig-warn);
@@ -5790,7 +5790,7 @@ button {
   align-items: center;
   gap: 4px;
   max-width: 320px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   font-size: 12px;
   color: var(--text-secondary);
   background: var(--surface);
@@ -5824,7 +5824,7 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  padding: 5px 12px;
+  padding: 4px 12px;
   font-size: 12px;
   color: var(--text-secondary);
   background: var(--surface);
@@ -5965,7 +5965,7 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  padding: 4px 10px;
+  padding: 4px 12px;
   font-size: 12px;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-subtle);
@@ -5993,7 +5993,7 @@ button {
 .bl-item {
   position: relative;
   margin: 0 0 0.7em;
-  padding: 1px 4px;
+  padding: 2px 4px;
   border-radius: 3px;
   white-space: pre-wrap;
 }
@@ -6068,7 +6068,7 @@ button {
 
 .bl-continued {
   margin: 0 0 0.7em;
-  padding: 1px 4px;
+  padding: 2px 4px;
   font-size: 0.85em;
   font-style: italic;
   color: var(--text-muted);
@@ -6184,7 +6184,7 @@ button {
 }
 
 .pdf-passage-card-badge {
-  padding: 1px 7px;
+  padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 11px;
@@ -6250,7 +6250,7 @@ button {
 }
 
 .pdf-passage-card-actions button {
-  padding: 3px 9px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: transparent;
@@ -6385,7 +6385,7 @@ button {
 
 .bl-gate {
   position: relative;
-  padding: 8px 36px 8px 12px;
+  padding: 8px 32px 8px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -6402,12 +6402,12 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .ai-suggested-btn {
   max-width: 100%;
-  padding: 6px 14px;
+  padding: 6px 16px;
   border-radius: 999px;
   border: 1px dashed var(--color-border-strong);
   background: transparent;
@@ -6426,7 +6426,7 @@ button {
 
 .ai-overview {
   flex: 0 0 auto;
-  margin: 0 10px 6px;
+  margin: 0 8px 6px;
   border: 1px solid var(--color-border-default);
   border-radius: 8px;
   background: var(--color-bg-page);
@@ -6466,7 +6466,7 @@ button {
 
 .ai-overview-make {
   flex: 0 0 auto;
-  padding: 3px 10px;
+  padding: 4px 12px;
   border: 1px solid var(--color-border-strong);
   border-radius: 999px;
   background: transparent;
@@ -6485,7 +6485,7 @@ button {
   gap: 8px;
   max-height: 42vh;
   overflow-y: auto;
-  padding: 0 10px 10px;
+  padding: 0 12px 8px;
 }
 
 .ai-overview-status {
@@ -6522,7 +6522,7 @@ button {
 
 .ai-overview-confirm-list {
   margin: 0;
-  padding-inline-start: 18px;
+  padding-inline-start: 16px;
   color: var(--color-text-secondary);
 }
 
@@ -6539,7 +6539,7 @@ button {
 .ai-overview-sections {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ai-overview-section-head {
@@ -6559,7 +6559,7 @@ button {
 }
 
 .ai-overview-link {
-  padding: 1px 6px;
+  padding: 2px 6px;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -6576,7 +6576,7 @@ button {
 
 .ai-overview-lines {
   margin: 0;
-  padding-inline-start: 18px;
+  padding-inline-start: 16px;
   line-height: 1.5;
   user-select: text;
 }
@@ -6734,7 +6734,7 @@ button.ai-overview-term-page:hover {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -6780,7 +6780,7 @@ button.ai-overview-term-page:hover {
 .pdf-annot-filters select {
   min-width: 0;
   flex: 1;
-  padding: 3px 6px;
+  padding: 4px 6px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
@@ -6864,7 +6864,7 @@ button.ai-overview-term-page:hover {
 .pdf-annot-item-main {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   width: 100%;
   padding: 6px 8px;
   border: none;
@@ -7081,7 +7081,7 @@ button.ai-overview-term-page:hover {
 }
 .pdf-bookmark-add {
   margin: 4px 8px;
-  padding: 4px 10px;
+  padding: 4px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   background: var(--surface);
@@ -7201,7 +7201,7 @@ button.ai-overview-term-page:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px 12px;
+  padding: 12px 16px 12px;
   border-bottom: 1px solid var(--border-subtle);
   flex: none;
 }
@@ -7254,7 +7254,7 @@ button.ai-overview-term-page:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface);
   flex-wrap: wrap;
@@ -7271,7 +7271,7 @@ button.ai-overview-term-page:hover {
 }
 
 .pdf-split-mini-btn {
-  padding: 4px 10px;
+  padding: 4px 12px;
   font-size: 12px;
 }
 
@@ -7279,12 +7279,12 @@ button.ai-overview-term-page:hover {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   align-content: flex-start;
-  row-gap: 14px;
+  row-gap: 12px;
   column-gap: 2px;
 }
 
@@ -7292,7 +7292,7 @@ button.ai-overview-term-page:hover {
   width: 112px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   padding: 6px;
   border-radius: var(--radius-8);
   border: 1.5px solid var(--border);
@@ -7337,7 +7337,7 @@ button.ai-overview-term-page:hover {
 }
 
 .pdf-split-group-badge {
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: var(--radius-4);
   font-size: 11px;
   font-weight: 600;
@@ -7468,7 +7468,7 @@ button.ai-overview-term-page:hover {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
-  padding: 10px 14px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border-subtle);
   flex: none;
 }
@@ -7503,16 +7503,16 @@ button.ai-overview-term-page:hover {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 16px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .pdf-split-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pdf-split-field {
@@ -7550,7 +7550,7 @@ button.ai-overview-term-page:hover {
 .pdf-split-num {
   width: 68px;
   margin-bottom: 0;
-  padding: 5px 8px;
+  padding: 4px 8px;
 }
 
 .pdf-split-num-wide {
@@ -7597,7 +7597,7 @@ button.ai-overview-term-page:hover {
 }
 
 .pdf-split-chip {
-  padding: 4px 10px;
+  padding: 4px 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
@@ -7627,7 +7627,7 @@ button.ai-overview-term-page:hover {
 .pdf-split-check {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-size: 13px;
   color: var(--text);
   cursor: pointer;
@@ -7653,7 +7653,7 @@ button.ai-overview-term-page:hover {
 }
 
 .pdf-split-preview {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-6);
   background: var(--surface-subtle);
   border: 1px solid var(--border-subtle);
@@ -7726,7 +7726,7 @@ button.ai-overview-term-page:hover {
   padding-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pdf-split-subhead {
@@ -7750,7 +7750,7 @@ button.ai-overview-term-page:hover {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px;
+  padding: 12px 16px;
   border-top: 1px solid var(--border-subtle);
   flex: none;
 }

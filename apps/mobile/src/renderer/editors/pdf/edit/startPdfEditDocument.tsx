@@ -3,6 +3,7 @@
 // edit session. A save reloads the document from the written bytes; the Workspace
 // then shows the new document model in place of the old one, at the same position,
 // without remounting the shell or the sheets (they hold back-stack entries).
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type { MobileDocSession } from '@genoffice/mobile-bridge/transport'
 import type { EditorDocument, EditorHost } from '../../editorKind'
 import { createPdfAiRun, type PdfAiEnv } from '../ai/createAiRun'
@@ -32,6 +33,8 @@ export interface PdfEditDocumentOptions {
   readonly engine?: () => PdfEngine
   /** The AI's check/cross painter (tests: jsdom has no canvas); default the PC painter. */
   readonly aiMarkPainter?: PdfAiEnv['paintMark']
+  /** Optional initial jump target from multi-document search. */
+  readonly initialLocation?: DocumentJumpTarget
 }
 
 /** The document App holds, plus its edit session (tests and later tasks reach it here). */
@@ -67,6 +70,7 @@ export function startPdfEditDocument(
     useExtension,
     keptView,
     modelSource: editSession,
+    ...(options.initialLocation ? { initialLocation: options.initialLocation } : {}),
   })
 
   return {

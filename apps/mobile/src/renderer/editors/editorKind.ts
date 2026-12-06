@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { AgentSkill } from '@genoffice/agent-core'
 import type { Lang, Params } from '@genoffice/i18n'
 import type { ActiveDocState } from '@genoffice/mobile-bridge/session-state'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type {
   MobileClient,
   MobileDocFormat,
@@ -56,6 +57,7 @@ export interface EditorOpenRequest {
   readonly isUntitled: boolean
   readonly lang?: Lang
   readonly recoveryBytesBase64?: string
+  readonly initialLocation?: DocumentJumpTarget
 }
 
 export interface EditorOpened {

@@ -22,6 +22,7 @@ import { vi } from './vi'
 import { zh } from './zh'
 import { zhTW } from './zh-TW'
 import { aiStrings } from './ai'
+import { docSearchStrings } from './docSearch'
 import { docxStrings } from './docx'
 import { homeStrings } from './home'
 import { mindmapStrings } from './mindmap'
@@ -47,6 +48,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.zh,
     ...mindmapStrings.zh,
     ...scanStrings.zh,
+    ...docSearchStrings.zh,
   },
   en: {
     ...en,
@@ -60,6 +62,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.en,
     ...mindmapStrings.en,
     ...scanStrings.en,
+    ...docSearchStrings.en,
   },
   ja: {
     ...ja,
@@ -73,6 +76,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.ja,
     ...mindmapStrings.ja,
     ...scanStrings.ja,
+    ...docSearchStrings.ja,
   },
   ko: {
     ...ko,
@@ -86,6 +90,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.ko,
     ...mindmapStrings.ko,
     ...scanStrings.ko,
+    ...docSearchStrings.ko,
   },
   fr: {
     ...fr,
@@ -99,6 +104,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.fr,
     ...mindmapStrings.fr,
     ...scanStrings.fr,
+    ...docSearchStrings.fr,
   },
   de: {
     ...de,
@@ -112,6 +118,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.de,
     ...mindmapStrings.de,
     ...scanStrings.de,
+    ...docSearchStrings.de,
   },
   es: {
     ...es,
@@ -125,6 +132,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.es,
     ...mindmapStrings.es,
     ...scanStrings.es,
+    ...docSearchStrings.es,
   },
   th: {
     ...th,
@@ -138,6 +146,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.th,
     ...mindmapStrings.th,
     ...scanStrings.th,
+    ...docSearchStrings.th,
   },
   id: {
     ...id,
@@ -151,6 +160,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.id,
     ...mindmapStrings.id,
     ...scanStrings.id,
+    ...docSearchStrings.id,
   },
   ru: {
     ...ru,
@@ -164,6 +174,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.ru,
     ...mindmapStrings.ru,
     ...scanStrings.ru,
+    ...docSearchStrings.ru,
   },
   ar: {
     ...ar,
@@ -177,6 +188,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.ar,
     ...mindmapStrings.ar,
     ...scanStrings.ar,
+    ...docSearchStrings.ar,
   },
   pt: {
     ...pt,
@@ -190,6 +202,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.pt,
     ...mindmapStrings.pt,
     ...scanStrings.pt,
+    ...docSearchStrings.pt,
   },
   it: {
     ...it,
@@ -203,6 +216,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.it,
     ...mindmapStrings.it,
     ...scanStrings.it,
+    ...docSearchStrings.it,
   },
   pl: {
     ...pl,
@@ -216,6 +230,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.pl,
     ...mindmapStrings.pl,
     ...scanStrings.pl,
+    ...docSearchStrings.pl,
   },
   cs: {
     ...cs,
@@ -229,6 +244,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.cs,
     ...mindmapStrings.cs,
     ...scanStrings.cs,
+    ...docSearchStrings.cs,
   },
   nl: {
     ...nl,
@@ -242,6 +258,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.nl,
     ...mindmapStrings.nl,
     ...scanStrings.nl,
+    ...docSearchStrings.nl,
   },
   ms: {
     ...ms,
@@ -255,6 +272,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.ms,
     ...mindmapStrings.ms,
     ...scanStrings.ms,
+    ...docSearchStrings.ms,
   },
   he: {
     ...he,
@@ -268,6 +286,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.he,
     ...mindmapStrings.he,
     ...scanStrings.he,
+    ...docSearchStrings.he,
   },
   hi: {
     ...hi,
@@ -281,6 +300,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.hi,
     ...mindmapStrings.hi,
     ...scanStrings.hi,
+    ...docSearchStrings.hi,
   },
   'zh-TW': {
     ...zhTW,
@@ -294,6 +314,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings['zh-TW'],
     ...mindmapStrings['zh-TW'],
     ...scanStrings['zh-TW'],
+    ...docSearchStrings['zh-TW'],
   },
   vi: {
     ...vi,
@@ -307,6 +328,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.vi,
     ...mindmapStrings.vi,
     ...scanStrings.vi,
+    ...docSearchStrings.vi,
   },
   tr: {
     ...tr,
@@ -320,6 +342,7 @@ export const MOBILE_DICTS = defineStrings({
     ...docxStrings.tr,
     ...mindmapStrings.tr,
     ...scanStrings.tr,
+    ...docSearchStrings.tr,
   },
 })
 

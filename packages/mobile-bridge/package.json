@@ -19,6 +19,7 @@
     "./html": "./src/html/index.ts",
     "./readers": "./src/readers/index.ts",
     "./home": "./src/home/index.ts",
+    "./search": "./src/search/index.ts",
     "./mindmap": "./src/mindmap/index.ts",
     "./scan": "./src/scan/index.ts",
     "./input-access": "./src/input-access/index.ts",

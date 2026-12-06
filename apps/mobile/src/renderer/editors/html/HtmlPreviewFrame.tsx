@@ -11,6 +11,7 @@ import { IconWebDragGrip } from '../../components/icons/web'
 import { iconPx, useFloatingReporter, useFloatingRow } from '../../ds'
 import { useMobileLocale } from '../../i18n'
 import { attachPinchZoom } from '../pinchZoom'
+import { findInRenderedText, paintFindHighlights } from '../markdownFind'
 import { attachForwardedWheelScroll } from '../wheelScroll'
 import mobileFontCss from '../../assets/fonts/fonts.css?inline'
 import { readElementSnapshot, type ComputedSnapshot } from './htmlComputedStyle'
@@ -284,6 +285,8 @@ export interface HtmlPreviewHandle {
   readSnapshot(sid: number): ComputedSnapshot | null
   /** Scrolls the element `sid` into view (immediately or right after the next frame load). */
   scrollToElement(sid: number): void
+  /** Finds and highlights `query` inside the preview frame and scrolls to it. */
+  scrollToText(query: string, occurrence?: number): void
 }
 
 export interface HtmlPreviewFrameProps {
@@ -404,6 +407,7 @@ export function HtmlPreviewFrame({
   // Scroll preservation across srcDoc reloads and scroll-to-element after move/duplicate
   const savedScrollRef = useRef<{ x: number; y: number } | null>(null)
   const pendingScrollSidRef = useRef<number | null>(null)
+  const pendingScrollTextRef = useRef<{ query: string; occurrence: number } | null>(null)
   const prevSrcDocRef = useRef(srcDoc)
 
   // Drag state
@@ -490,6 +494,20 @@ export function HtmlPreviewFrame({
         if (el) {
           el.scrollIntoView?.({ block: 'nearest' })
           measure()
+        }
+      },
+      scrollToText(query, occurrence = 0) {
+        pendingScrollTextRef.current = { query, occurrence }
+        const doc = frameRef.current?.contentDocument
+        if (doc?.body) {
+          const ranges = findInRenderedText(doc.body, query)
+          if (ranges.length > 0) {
+            pendingScrollTextRef.current = null
+            const idx = Math.min(Math.max(0, occurrence), ranges.length - 1)
+            const win = doc.defaultView
+            if (win) paintFindHighlights(win, ranges, idx)
+            ranges[idx]?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
+          }
         }
       },
     }
@@ -593,11 +611,20 @@ export function HtmlPreviewFrame({
 
     // Restore scroll or scroll to newly moved/duplicated element
     const targetSid = pendingScrollSidRef.current
+    const targetText = pendingScrollTextRef.current
     if (targetSid !== null) {
       pendingScrollSidRef.current = null
       savedScrollRef.current = null
       const targetEl = frameDocument.querySelector(`[${SID_ATTR}="${targetSid}"]`)
       targetEl?.scrollIntoView?.({ block: 'nearest' })
+    } else if (targetText && frameDocument.body) {
+      pendingScrollTextRef.current = null
+      const ranges = findInRenderedText(frameDocument.body, targetText.query)
+      if (ranges.length > 0) {
+        const idx = Math.min(Math.max(0, targetText.occurrence), ranges.length - 1)
+        if (frameWindow) paintFindHighlights(frameWindow, ranges, idx)
+        ranges[idx]?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
+      }
     } else if (savedScrollRef.current) {
       const { x, y } = savedScrollRef.current
       savedScrollRef.current = null

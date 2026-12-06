@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ThemeService } from '@univerjs/core'
 import type { Lang } from '@genoffice/i18n'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type { DocumentMode } from '@genoffice/mobile-bridge/view-edit-gate'
 import type { MobileTheme } from '@genoffice/mobile-bridge/transport'
 import { Sheet } from '../../../components/Sheet'
@@ -18,6 +19,7 @@ import type { EditorHost } from '../../editorKind'
 import type { OpenedSheetsWorkbook } from '../session'
 import type { SheetsGridAccess } from '../workspace/slots'
 import type { FullLoadPrompt } from '../toolbar/runRibbon'
+import { revealHit } from '../toolbar/find'
 import { CellMenuSheet } from './CellMenuSheet'
 import { FormulaKeyboardBar } from './FormulaKeyboardBar'
 import { HeaderMenuSheet } from './HeaderMenuSheet'
@@ -51,6 +53,7 @@ export interface SheetsGridViewProps {
   readonly editingCell: boolean
   readonly onCellEditing: (editing: boolean) => void
   readonly access: SheetsGridAccess
+  readonly initialLocation?: DocumentJumpTarget
 }
 
 export default function SheetsGridView({
@@ -63,6 +66,7 @@ export default function SheetsGridView({
   editingCell,
   onCellEditing,
   access,
+  initialLocation,
 }: SheetsGridViewProps) {
   const slotRef = useRef<HTMLDivElement | null>(null)
   const [formulaOpen, setFormulaOpen] = useState(false)
@@ -77,6 +81,7 @@ export default function SheetsGridView({
   const darkMode = isResolvedThemeDark(theme, nativeSystemDark)
   const darkModeRef = useRef(darkMode)
   darkModeRef.current = darkMode
+  const initialJumpRef = useRef(initialLocation?.kind === 'sheet' ? initialLocation : null)
 
   useEffect(() => {
     let grid = access.grid
@@ -113,7 +118,33 @@ export default function SheetsGridView({
         },
       })
       access.grid = grid
-      void grid.load(opened.file)
+      const created = grid
+      void grid.load(opened.file).then(() => {
+        const jump = initialJumpRef.current
+        if (!jump || access.grid !== created) return
+        initialJumpRef.current = null
+        const workbook = created.runtime.univerAPI.getActiveWorkbook()
+        if (!workbook) return
+        const sheets = workbook.getSheets()
+        const targetSheet =
+          sheets.find((s) => s.getSheetName() === jump.sheetName) ??
+          sheets[jump.sheetIndex] ??
+          sheets[0]
+        if (!targetSheet) return
+        revealHit(
+          created.runtime,
+          created.lazyWorkbookRef,
+          {
+            sheetId: targetSheet.getSheetId(),
+            row: Math.max(0, jump.row),
+            column: Math.max(0, jump.col),
+            matchedText: null,
+            isFormula: false,
+            rawValue: null,
+          },
+          () => {},
+        )
+      })
     }
     const slot = slotRef.current
     if (slot) {

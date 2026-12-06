@@ -12,6 +12,7 @@
  *   closes the one it swaps in), deletes its working copy and drops the
  *   password, once.
  */
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type { EditorDocument, EditorHost } from '../../editorKind'
 import { createSheetsAiRun } from '../ai/documentSlot'
 import { createSheetsSaveActions } from '../save/documentSlot'
@@ -22,6 +23,7 @@ import type { SheetsDocumentContext, SheetsGridAccess } from './slots'
 export function startSheetsDocument(
   host: EditorHost,
   opened: OpenedSheetsWorkbook,
+  initialLocation?: DocumentJumpTarget,
 ): EditorDocument {
   const grid: SheetsGridAccess = { grid: null, handle: null }
   const context: SheetsDocumentContext = { host, opened, grid }
@@ -36,7 +38,7 @@ export function startSheetsDocument(
       await saveActions.writeRecovery?.(doc)
     },
     ...(aiRun ? { createAiRun: (ai) => aiRun(context, ai) } : {}),
-    Workspace: createSheetsWorkspace(host, opened, grid),
+    Workspace: createSheetsWorkspace(host, opened, grid, initialLocation),
     dispose() {
       if (disposed) return
       disposed = true

@@ -2,11 +2,13 @@ pub mod ai;
 pub mod commands;
 pub mod error;
 pub mod hwp;
+pub mod search;
 pub mod secrets;
 pub mod sheets;
 pub mod storage;
 
 use crate::ai::MobileAiService;
+use crate::search::DocSearchService;
 use crate::storage::MobileFileService;
 use std::sync::Arc;
 use tauri::Manager;
@@ -46,9 +48,14 @@ pub fn run() {
                 MobileFileService::new(app_data_dir.clone(), file_bridge)
                     .map_err(|e| std::io::Error::other(e.to_string()))?,
             );
-            let ai_service = Arc::new(MobileAiService::new(app_data_dir, auth_bridge));
+            let ai_service = Arc::new(MobileAiService::new(app_data_dir.clone(), auth_bridge));
+            let search_service = Arc::new(DocSearchService::new(
+                app_data_dir,
+                file_service.clone(),
+            ));
             app.manage(file_service);
             app.manage(ai_service);
+            app.manage(search_service);
 
             // T1 sheets state
             app.manage(crate::sheets::SheetsState::for_app(app.handle())?);
@@ -238,6 +245,19 @@ pub fn run() {
             commands::scan::mobile_scan_save_page_copy,
             commands::scan::mobile_scan_share_page,
             commands::scan::mobile_scan_export_pages_zip,
+
+            // Multi-document folder search
+            commands::search::mobile_doc_search_start,
+            commands::search::mobile_doc_search_cancel,
+            commands::search::mobile_doc_search_page,
+            commands::search::mobile_doc_search_open_doc,
+            commands::search::mobile_doc_search_read_pdf,
+            commands::search::mobile_doc_search_read_pdf_range,
+            commands::search::mobile_doc_search_submit_pdf_pages,
+            commands::search::mobile_doc_search_get_presets,
+            commands::search::mobile_doc_search_save_presets,
+            commands::search::mobile_doc_search_index_stats,
+            commands::search::mobile_doc_search_clear_index,
         ])
         .build(tauri::generate_context!())
         .expect("error while building IeumOffice mobile application")

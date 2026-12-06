@@ -661,71 +661,89 @@ const DETAIL_LARGE = {
       .join(''),
 }
 
+/*
+ * The 16 px drawings. The page covers x 1..15 with its edge on the last
+ * pixel and the spine up to x 5, so everything stays inside x 6..13 and
+ * y 3..13: one clear pixel from the spine and from the edge, never cut off.
+ */
 const DETAIL_SMALL = {
   docx: (c) =>
-    R(6, 3, 6, 2, c) + R(6, 7, 8, 1, INK_DARK) + R(6, 9, 8, 1, INK_DARK) + R(6, 11, 5, 1, INK_DARK),
-  txt: () => [3, 5, 7, 9].map((y) => R(6, y, 8, 1, INK_DARK)).join('') + R(6, 11, 5, 1, INK_DARK),
+    R(6, 3, 5, 2, c) +
+    [6, 8, 10].map((y) => R(6, y, 7, 1, INK_DARK)).join('') +
+    R(6, 12, 4, 1, INK_DARK),
+  txt: () => [3, 5, 7, 9].map((y) => R(6, y, 7, 1, INK_DARK)).join('') + R(6, 11, 4, 1, INK_DARK),
   xlsx: (c) =>
-    R(6, 3, 8, 10, tint(c, 0.3)) +
-    R(9, 6, 5, 7, '#FFFFFF') +
-    L(9, 3, 9, 13, c, 1) +
-    L(6, 6, 14, 6, c, 1) +
-    L(6, 9.5, 14, 9.5, INK_DARK, 1) +
-    L(11.5, 6, 11.5, 13, INK_DARK, 1),
+    R(
+      6,
+      3,
+      7,
+      10,
+      '#FFFFFF',
+      0,
+      outlined(INK_DARK, 1) + ' transform="translate(0.5 0.5) scale(0.93)"',
+    ) +
+    R(6, 3, 7, 2, tint(c, 0.55)) +
+    R(6, 3, 2, 10, tint(c, 0.55)) +
+    L(6, 8, 13, 8, INK_LIGHT, 1) +
+    L(10.5, 5, 10.5, 13, INK_LIGHT, 1) +
+    R(8.5, 8.5, 2, 2, c),
   pptx: (c) =>
-    R(5.5, 4.5, 9, 6, '#FFFFFF', 0, outlined(c, 1)) +
-    R(7, 8, 1.5, 2, c) +
-    R(9, 7, 1.5, 3, c) +
-    R(11, 6, 1.5, 4, c) +
-    R(6, 12, 8, 1, INK_DARK),
+    R(6.5, 3.5, 6, 5, '#FFFFFF', 0.5, outlined(c, 1)) +
+    R(8, 6, 1, 2, c) +
+    R(9.5, 5, 1, 3, c) +
+    R(11, 4.5, 1, 3.5, c) +
+    R(6, 10, 7, 1, INK_DARK) +
+    R(6, 12, 4, 1, INK_DARK),
   pdf: (c) =>
-    R(6, 3, 6, 1, INK_DARK) +
-    R(6, 5, 8, 1, INK_DARK) +
-    R(6, 7, 6, 1, INK_DARK) +
-    `<circle cx="11.5" cy="11" r="2.5" stroke="${c}" stroke-width="1.3"/>`,
-  hwp: (c) => fittedGlyph('가', { x: 5.6, y: 2.6, w: 8.6, h: 8.4 }, c) + R(6, 12.5, 8, 1, INK_DARK),
+    R(6, 3, 7, 1, INK_DARK) +
+    R(6, 5, 7, 1, INK_DARK) +
+    R(6, 7, 4, 1, INK_DARK) +
+    `<circle cx="10.5" cy="11" r="1.9" stroke="${c}" stroke-width="1.1"/><circle cx="10.5" cy="11" r="0.6" fill="${c}"/>`,
+  hwp: (c) =>
+    fittedGlyph('가', { x: 6, y: 3, w: 7, h: 6.6 }, c) +
+    R(6, 11, 7, 1, INK_DARK) +
+    R(6, 13, 4, 1, INK_DARK),
   md: (c) =>
-    fittedGlyph('#', { x: 5.6, y: 2.6, w: 6, h: 6.4 }, c) +
+    fittedGlyph('#', { x: 6, y: 3, w: 4.5, h: 5 }, c) +
+    R(11, 5, 2, 1, INK_DARK) +
     R(6, 10, 1, 1, c) +
-    R(8, 10, 6, 1, INK_DARK) +
+    R(8, 10, 5, 1, INK_DARK) +
     R(6, 12, 1, 1, c) +
-    R(8, 12, 4, 1, INK_DARK),
+    R(8, 12, 3, 1, INK_DARK),
   html: (c) =>
-    R(5.5, 3.5, 9, 9, '#FFFFFF', 0, outlined(INK_DARK, 1)) +
-    R(6, 4, 8, 1.5, tint(c, 0.5)) +
-    P('M8.5 7.5l-1.5 1.5 1.5 1.5M11.5 7.5l1.5 1.5-1.5 1.5', c, 1.2),
+    R(6.5, 3.5, 6, 9, '#FFFFFF', 0.5, outlined(INK_DARK, 1)) +
+    R(7, 4, 5, 1.5, tint(c, 0.5)) +
+    P('M8.6 7.5l-1.3 1.5 1.3 1.5M10.4 7.5l1.3 1.5-1.3 1.5', c, 1.1),
   mindmap: (c) =>
-    L(10, 8, 6.5, 4.5, c, 1) +
-    L(10, 8, 6.5, 11.5, c, 1) +
-    L(10, 8, 13.5, 4.5, c, 1) +
-    L(10, 8, 13.5, 11.5, c, 1) +
-    R(8, 6.5, 4, 3, c) +
+    P('M9.5 8L6.8 4.8M9.5 8L6.8 11.2M9.5 8L12.2 4.8M9.5 8L12.2 11.2', c, 0.9) +
+    R(8, 7, 3, 2, c, 0.5) +
     [
-      [5.5, 3.5],
-      [5.5, 11],
-      [12.5, 3.5],
-      [12.5, 11],
+      [6, 3.5],
+      [6, 11],
+      [11.5, 3.5],
+      [11.5, 11],
     ]
-      .map(([x, y]) => R(x, y, 2, 2, c))
+      .map(([x, y]) => R(x, y, 1.5, 1.5, c))
       .join(''),
   epub: (c) =>
-    P('M5.5 5Q8 4 10 5Q12 4 14.5 5V12Q12 11 10 12Q8 11 5.5 12Z', INK_DARK, 1, '#FFFFFF') +
-    L(10, 5, 10, 12, INK_DARK, 1) +
-    R(12, 3, 1.6, 4, c),
+    P('M6.5 5Q8 4.3 9.5 5Q11 4.3 12.5 5V12Q11 11.3 9.5 12Q8 11.3 6.5 12Z', INK_DARK, 1, '#FFFFFF') +
+    L(9.5, 5, 9.5, 12, INK_DARK, 0.8) +
+    R(10.8, 3, 1.2, 3.5, c),
   diagram: (c) =>
-    R(8, 2.5, 4, 2.5, c) +
-    L(10, 5, 10, 6.5, INK_DARK, 1) +
-    `<path d="M10 6.5l2 2-2 2-2-2z" fill="${c}"/>` +
-    P('M8 8.5H6.5V11M12 8.5h1.5V11', INK_DARK, 1) +
-    R(5.5, 11, 2.5, 2.5, c) +
-    R(12, 11, 2.5, 2.5, c),
+    R(8, 3, 3, 2, c) +
+    L(9.5, 5, 9.5, 6.3, INK_DARK, 0.9) +
+    `<path d="M9.5 6.3l1.7 1.7-1.7 1.7-1.7-1.7z" fill="${c}"/>` +
+    P('M7.8 8H6.8V11M11.2 8h1V11', INK_DARK, 0.9) +
+    R(6, 11, 2, 2, c) +
+    R(11, 11, 2, 2, c),
   whiteboard: (c) =>
-    R(6, 3, 3.5, 3.5, tint(c, 0.6)) +
-    R(10.5, 3, 3.5, 3.5, tint(STICKY_AMBER, 0.7)) +
-    P('M6 11c1.5-2.5 2.5-2.5 3.5-.5s2 2 4-1', c, 1.3),
+    R(6, 3, 3, 3, tint(c, 0.6)) +
+    R(10, 3, 3, 3, tint(STICKY_AMBER, 0.7)) +
+    P('M6.5 11c1.2-2.2 2-2.2 3-.5s1.7 1.7 3-.8', c, 1.1),
   json: (c) =>
-    fittedGlyph('{', { x: 5.5, y: 3, w: 3.6, h: 10 }, c) +
-    fittedGlyph('}', { x: 10.6, y: 3, w: 3.6, h: 10 }, c),
+    fittedGlyph('{', { x: 6, y: 3.5, w: 2.8, h: 9 }, c) +
+    fittedGlyph('}', { x: 10.2, y: 3.5, w: 2.8, h: 9 }, c) +
+    R(9.1, 7.5, 0.8, 1, c),
 }
 
 /** The text area of a page geometry, in the 64-unit space DETAIL_LARGE draws in. */

@@ -53,6 +53,9 @@ pub const PRINT_WORK_RELATIVE_DIR: &str = "ieum-tmp/print";
 /// Where cached document thumbnails are stored, relative to the app cache directory.
 pub const THUMBS_RELATIVE_DIR: &str = "ieum-tmp/thumbs";
 
+/// Where temporary document copies for multi-document search are staged, relative to the app cache directory.
+pub const SEARCH_WORK_RELATIVE_DIR: &str = "ieum-tmp/search";
+
 /// A folder the user linked through the system folder picker. `uri` is the Android tree URI
 /// (with a persisted read/write grant) or the base64 iOS security-scoped bookmark.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -92,6 +95,46 @@ pub struct NativeFolderEntry {
     /// Last modification time in milliseconds since the Unix epoch.
     #[serde(default)]
     pub modified_ms: Option<i64>,
+}
+
+/// One file discovered during a recursive linked-folder walk for document search.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeWalkedFile {
+    /// Document location under the folder grant (Android tree document URI or iOS `ieum-tree:` token).
+    pub uri: String,
+    pub name: String,
+    /// Relative sub-folder path below the walked root (`Sub/Nested`, or `""` at the walked root).
+    #[serde(default)]
+    pub relative_path: String,
+    #[serde(default)]
+    pub size_bytes: Option<u64>,
+    #[serde(default)]
+    pub modified_ms: Option<i64>,
+    /// True when an iCloud Drive item is not downloaded locally and must be skipped without downloading.
+    #[serde(default)]
+    pub cloud_only: bool,
+}
+
+/// Extracted text for one PDF page returned by a native OS PDF framework (iOS PDFKit).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativePdfPageText {
+    /// 1-based page number.
+    pub page: u32,
+    pub text: String,
+}
+
+/// Native PDF text extraction outcome (iOS PDFKit).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativePdfTextResult {
+    /// `"ok"`, `"encrypted"`, `"corrupt"`, or `"unsupported"`.
+    pub status: String,
+    #[serde(default)]
+    pub page_count: u32,
+    #[serde(default)]
+    pub pages: Vec<NativePdfPageText>,
 }
 
 /// Whether this device can hold whole-device document access (Android 11+ "All files access",
@@ -423,6 +466,88 @@ pub trait NativeFileBridge: Send + Sync {
     fn list_device_docs(&self, _exts: &[String]) -> Result<Vec<NativeDeviceDoc>, NativeHomeError> {
         Ok(Vec::new())
     }
+
+    /// Recursively walks a linked folder (or sub-folder reached via `sub_path`) and returns every
+    /// matching document file whose extension is in `exts` (lower case, no dot; empty matches all).
+    /// Skips hidden dot-entries, prevents cycles, and never triggers cloud downloads.
+    fn walk_folder_tree(
+        &self,
+        folder_uri: &str,
+        sub_path: &[String],
+        exts: &[String],
+    ) -> Result<Vec<NativeWalkedFile>, NativeHomeError> {
+        const MAX_DEPTH: usize = 64;
+        let wanted: BTreeSet<String> = exts
+            .iter()
+            .map(|e| e.trim().trim_start_matches('.').to_ascii_lowercase())
+            .filter(|e| !e.is_empty())
+            .collect();
+        let mut queue: VecDeque<(Vec<String>, String, usize)> = VecDeque::new();
+        queue.push_back((sub_path.to_vec(), String::new(), 0));
+        let mut visited: BTreeSet<String> = BTreeSet::new();
+        let mut out = Vec::new();
+        let mut is_root = true;
+
+        while let Some((cur_sub, rel_dir, depth)) = queue.pop_front() {
+            let entries = match self.list_folder(folder_uri, &cur_sub) {
+                Ok(e) => e,
+                Err(err) if is_root => return Err(err),
+                Err(_) => continue,
+            };
+            is_root = false;
+            for entry in entries {
+                if entry.name.starts_with('.') {
+                    continue;
+                }
+                if entry.is_dir {
+                    if depth < MAX_DEPTH && visited.insert(entry.uri.clone()) {
+                        let mut next_sub = cur_sub.clone();
+                        next_sub.push(entry.name.clone());
+                        let next_rel = if rel_dir.is_empty() {
+                            entry.name.clone()
+                        } else {
+                            format!("{rel_dir}/{}", entry.name)
+                        };
+                        queue.push_back((next_sub, next_rel, depth + 1));
+                    }
+                    continue;
+                }
+                if !wanted.is_empty() {
+                    let matched = entry
+                        .name
+                        .rsplit_once('.')
+                        .is_some_and(|(stem, ext)| {
+                            !stem.is_empty() && wanted.contains(&ext.to_ascii_lowercase())
+                        });
+                    if !matched {
+                        continue;
+                    }
+                }
+                out.push(NativeWalkedFile {
+                    uri: entry.uri,
+                    name: entry.name,
+                    relative_path: rel_dir.clone(),
+                    size_bytes: entry.size_bytes,
+                    modified_ms: entry.modified_ms,
+                    cloud_only: false,
+                });
+            }
+        }
+        Ok(out)
+    }
+
+    /// Extracts text page-by-page from a local PDF file using a native OS framework (iOS PDFKit).
+    /// Returns `Ok(None)` on platforms without native PDF text extraction (Android uses the WebView
+    /// pdfium worker instead).
+    fn extract_pdf_pages(&self, _src_path: &Path) -> Result<Option<NativePdfTextResult>, NativeFsError> {
+        Ok(None)
+    }
+
+    /// Marks a local file or directory as excluded from OS cloud backups (iOS `isExcludedFromBackup`).
+    /// No-op on platforms where backup exclusion is handled by manifest rules or not applicable.
+    fn exclude_from_backup(&self, _path: &Path) -> Result<(), NativeFsError> {
+        Ok(())
+    }
 }
 
 /// Synthetic document entry for host tests and desktop development builds.
@@ -499,6 +624,9 @@ struct HostFsState {
     device_grant_on_request: bool,
     device_requests: usize,
     device_docs: Vec<NativeDeviceDoc>,
+    cloud_only_uris: BTreeSet<String>,
+    pdf_text_stubs: BTreeMap<Vec<u8>, NativePdfTextResult>,
+    backup_excluded_paths: Vec<PathBuf>,
 }
 
 /// What the next `HostFileBridge::stream_file_to_uri` calls do (test hooks).
@@ -978,6 +1106,29 @@ impl HostFileBridge {
         );
         guard.device_docs.retain(|d| d.uri != doc.uri);
         guard.device_docs.push(doc);
+    }
+
+    /// Marks a simulated tree file as cloud-only (not downloaded locally, e.g. iCloud Drive).
+    pub fn mark_uri_cloud_only(&self, uri: &str) {
+        self.state
+            .lock()
+            .unwrap()
+            .cloud_only_uris
+            .insert(uri.to_string());
+    }
+
+    /// Registers a native PDF text extraction stub keyed by exact PDF bytes (for host tests).
+    pub fn set_pdf_text_stub(&self, pdf_bytes: &[u8], result: NativePdfTextResult) {
+        self.state
+            .lock()
+            .unwrap()
+            .pdf_text_stubs
+            .insert(pdf_bytes.to_vec(), result);
+    }
+
+    /// Paths passed to `exclude_from_backup` in host tests.
+    pub fn backup_excluded_paths(&self) -> Vec<PathBuf> {
+        self.state.lock().unwrap().backup_excluded_paths.clone()
     }
 }
 
@@ -1574,6 +1725,91 @@ impl NativeFileBridge for HostFileBridge {
             .cloned()
             .collect())
     }
+
+    fn walk_folder_tree(
+        &self,
+        folder_uri: &str,
+        sub_path: &[String],
+        exts: &[String],
+    ) -> Result<Vec<NativeWalkedFile>, NativeHomeError> {
+        const MAX_DEPTH: usize = 64;
+        let guard = self.state.lock().unwrap();
+        guard.tree_access(folder_uri)?;
+        let mut dir = folder_uri.to_string();
+        for part in sub_path {
+            if !is_valid_document_name(part) {
+                return Err(NativeHomeError::new(
+                    NativeHomeErrorKind::NotFound,
+                    "invalid sub folder name",
+                ));
+            }
+            dir = format!("{dir}/{part}");
+            if !guard.tree_dirs.contains(&dir) {
+                return Err(NativeHomeError::new(
+                    NativeHomeErrorKind::NotFound,
+                    "sub folder missing",
+                ));
+            }
+        }
+        let wanted: BTreeSet<String> = exts
+            .iter()
+            .map(|e| e.trim().trim_start_matches('.').to_ascii_lowercase())
+            .filter(|e| !e.is_empty())
+            .collect();
+        let prefix = format!("{dir}/");
+        let mut out = Vec::new();
+        for (key, doc) in &guard.files {
+            let Some(rest) = key.strip_prefix(prefix.as_str()) else {
+                continue;
+            };
+            let segments: Vec<&str> = rest.split('/').collect();
+            if segments.is_empty() || segments.len() > MAX_DEPTH + 1 {
+                continue;
+            }
+            if segments.iter().any(|seg| seg.starts_with('.')) {
+                continue;
+            }
+            if !wanted.is_empty() {
+                let matched = doc.name.rsplit_once('.').is_some_and(|(stem, ext)| {
+                    !stem.is_empty() && wanted.contains(&ext.to_ascii_lowercase())
+                });
+                if !matched {
+                    continue;
+                }
+            }
+            let relative_path = if segments.len() > 1 {
+                segments[..segments.len() - 1].join("/")
+            } else {
+                String::new()
+            };
+            let meta = guard.file_meta.get(key);
+            out.push(NativeWalkedFile {
+                uri: key.clone(),
+                name: doc.name.clone(),
+                relative_path,
+                size_bytes: Some(doc.bytes.len() as u64),
+                modified_ms: meta.and_then(|m| m.modified_ms),
+                cloud_only: guard.cloud_only_uris.contains(key),
+            });
+        }
+        Ok(out)
+    }
+
+    fn extract_pdf_pages(&self, src_path: &Path) -> Result<Option<NativePdfTextResult>, NativeFsError> {
+        let bytes = std::fs::read(src_path)
+            .map_err(|e| NativeFsError::new(NativeFsErrorKind::IoError, e.to_string()))?;
+        let guard = self.state.lock().unwrap();
+        Ok(guard.pdf_text_stubs.get(&bytes).cloned())
+    }
+
+    fn exclude_from_backup(&self, path: &Path) -> Result<(), NativeFsError> {
+        self.state
+            .lock()
+            .unwrap()
+            .backup_excluded_paths
+            .push(path.to_path_buf());
+        Ok(())
+    }
 }
 
 /// Writes the local file `src` over the document at `uri` so that a failure never leaves it
@@ -1775,4 +2011,60 @@ pub fn unique_work_path(work_dir: &Path, tag: &str) -> PathBuf {
         std::process::id(),
         NEXT.fetch_add(1, Ordering::SeqCst)
     ))
+}
+
+#[cfg(test)]
+mod search_bridge_tests {
+    use super::*;
+
+    #[test]
+    fn host_bridge_walk_tree_filters_extensions_skips_hidden_and_marks_cloud_only() {
+        let bridge = HostFileBridge::new();
+        let tree_uri = "content://tree/docs";
+        bridge.add_tree(tree_uri, "docs");
+        bridge.add_tree_file(tree_uri, "root.hwp", b"hwp", "application/x-hwp", 100);
+        bridge.add_tree_file(tree_uri, "sub/nested.pdf", b"%PDF-1.7", "application/pdf", 200);
+        bridge.add_tree_file(tree_uri, ".hidden/secret.hwp", b"skip", "application/x-hwp", 300);
+        bridge.add_tree_file(tree_uri, "sub/.dotfile.txt", b"skip", "text/plain", 400);
+        bridge.add_tree_file(tree_uri, "sub/ignored.doc", b"old", "application/msword", 500);
+        bridge.grant_tree_for_test(tree_uri);
+
+        let all = bridge
+            .walk_folder_tree(tree_uri, &[], &["hwp".into(), "pdf".into(), "txt".into()])
+            .unwrap();
+        assert_eq!(all.len(), 2);
+        let pdf = all.iter().find(|f| f.name == "nested.pdf").unwrap();
+        assert_eq!(pdf.relative_path, "sub");
+        assert!(!pdf.cloud_only);
+
+        bridge.mark_uri_cloud_only(&pdf.uri);
+        let sub_only = bridge
+            .walk_folder_tree(tree_uri, &["sub".into()], &["pdf".into()])
+            .unwrap();
+        assert_eq!(sub_only.len(), 1);
+        assert!(sub_only[0].cloud_only);
+
+        let pdf_bytes = b"%PDF-1.7";
+        bridge.set_pdf_text_stub(
+            pdf_bytes,
+            NativePdfTextResult {
+                status: "ok".to_string(),
+                page_count: 1,
+                pages: vec![NativePdfPageText {
+                    page: 1,
+                    text: "hello pdf".to_string(),
+                }],
+            },
+        );
+        let tmp_pdf = std::env::temp_dir().join("ieum-plugin-search-test.pdf");
+        std::fs::write(&tmp_pdf, pdf_bytes).unwrap();
+        let extracted = bridge.extract_pdf_pages(&tmp_pdf).unwrap().unwrap();
+        let _ = std::fs::remove_file(&tmp_pdf);
+        assert_eq!(extracted.status, "ok");
+        assert_eq!(extracted.pages.len(), 1);
+
+        let excluded_dir = PathBuf::from("search-index");
+        bridge.exclude_from_backup(&excluded_dir).unwrap();
+        assert!(bridge.backup_excluded_paths().contains(&excluded_dir));
+    }
 }

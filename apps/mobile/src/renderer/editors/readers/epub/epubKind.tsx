@@ -3,6 +3,7 @@
 // by the reading screen (toast, back home). The reading screen, the adapter and the engine are
 // loaded on first use (dynamic import), so the app-start bundle carries only this file.
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type { MobileDocSession } from '@genoffice/mobile-bridge/transport'
 import { translateMobile } from '../../../i18n'
 import { EditorShell } from '../../../shell/EditorShell'
@@ -31,7 +32,7 @@ export const epubEditorKind: EditorKind = {
   hasAi: true,
   aiEditing: 'readOnly',
   recoveryFormat: (format) => format,
-  async open({ session, client }) {
+  async open({ session, client, initialLocation }) {
     const read = await client.readFileBytes(session.sessionId)
     let bytes: Uint8Array | null = base64ToBytes(read.bytesBase64)
     return {
@@ -39,7 +40,7 @@ export const epubEditorKind: EditorKind = {
       start: (host) => {
         const taken = bytes ?? new Uint8Array()
         bytes = null
-        return startEpubDocument(host, session, taken)
+        return startEpubDocument(host, session, taken, initialLocation)
       },
       discard: () => {
         bytes = null
@@ -67,6 +68,7 @@ function startEpubDocument(
   host: EditorHost,
   session: MobileDocSession,
   bytes: Uint8Array,
+  initialLocation?: DocumentJumpTarget,
 ): EditorDocument {
   const startedAt = Date.now()
   let reader: EpubReader | null = null
@@ -106,7 +108,14 @@ function startEpubDocument(
       if (!ready) return { default: LoadFailed }
       const { screen, reader: bound } = ready
       function BoundWorkspace(props: EditorWorkspaceProps) {
-        return <screen.EpubWorkspace {...props} reader={bound} since={startedAt} />
+        return (
+          <screen.EpubWorkspace
+            {...props}
+            reader={bound}
+            since={startedAt}
+            initialLocation={initialLocation}
+          />
+        )
       }
       return { default: BoundWorkspace }
     },

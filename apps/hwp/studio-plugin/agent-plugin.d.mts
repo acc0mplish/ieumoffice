@@ -39,6 +39,7 @@ import type { MacroValidateSyntaxResult } from './macro-interpreter.mjs'
 import type { MacroHostOptions, MacroHostResult } from './macro-host.mjs'
 import type { MacroRecorderStateSnapshot, MacroRecorderStopResult } from './macro-recorder.mjs'
 import type { TocIndexDialogLabels } from './toc-dialogs.mjs'
+import type { MenuReservePlace } from './menu-reserve.mjs'
 import type { BibEntry, CitationStyle } from './citation-styles.mjs'
 import type {
   AuditCitationsOptions,
@@ -2485,6 +2486,11 @@ export interface AgentPluginSurface {
   installMacroMenu(labels: MacroMenuLabels): { ok: boolean }
   /** sync occupied macro slots (1..11) so unassigned Alt shortcuts pass through */
   syncMacroSlots(slots: readonly number[]): { ok: true; slots: number[] }
+  /**
+   * hold a slot `width` px wide at the right end of the menu-tab row for the app's own
+   * buttons (0 lets it go) and say where it is; later changes come as MENU_RESERVE_EVENT
+   */
+  reserveMenuSpace(width: number): MenuReservePlace
 }
 
 /** Pages drawn for printing: SVG, and each page's size in CSS pixels. */

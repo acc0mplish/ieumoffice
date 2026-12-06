@@ -69,6 +69,7 @@ body {
 }
 
 .hwp-app {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -85,31 +86,68 @@ body {
   display: none !important;
 }
 
-/* the editor has no ribbon: this thin row is the host's own chrome */
+/* The app's own buttons. They sit over the right end of the editor's menu-tab row, in a
+   slot the plugin keeps free there (studio-plugin/menu-reserve.mjs, src/renderer/menu-dock.ts),
+   so the editor's ribbon has no extra row. Where the tabs and the buttons do not both fit
+   (a narrow window), with the oldschool skin, or before the plugin answers otherwise, they
+   fall back to a thin row of their own above the editor. */
 .hwp-topbar {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
-  min-height: 30px;
-  padding: 0 12px;
+}
+
+.hwp-topbar-row {
+  min-height: 32px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--border-strong);
   background: var(--chrome-bg);
 }
 
-/* the memo column's button, at the start of the row; the autosave toggle keeps the end */
+/* measured, not yet placed: laid out off the row and out of sight */
+.hwp-topbar-pending {
+  position: absolute;
+  top: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* over the editor frame's menu row; transparent, so the row's own surface shows through */
+.hwp-topbar-docked {
+  position: absolute;
+  z-index: 25;
+}
+
+/* hugs its content in every mode: its width is the slot the editor keeps free */
+.hwp-topbar-tools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* the document check panel opens below the menu row when the buttons sit on it */
+.hwp-app .doc-check {
+  top: calc(var(--hwp-menu-row-end, 0px) + 8px);
+  max-height: calc(100% - 16px - var(--hwp-menu-row-end, 0px));
+}
+
+/* the workpane button comes first among the app's buttons; the autosave toggle keeps the end */
 .workpane-toggle {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 22px;
+  height: 24px;
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-6);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -133,14 +171,13 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 22px;
-  margin-inline-end: auto;
+  height: 24px;
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-6);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -163,7 +200,7 @@ body {
 .autosave-toggle {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   cursor: pointer;
   user-select: none;
 }
@@ -202,7 +239,7 @@ body {
 }
 
 .autosave-text {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -247,7 +284,7 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 10px 12px 10px 16px;
+  padding: 8px 12px 8px 16px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -289,7 +326,7 @@ body {
   flex: none;
   align-self: center;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--surface);
@@ -337,14 +374,14 @@ body {
 
 /* the document check lives beside the autosave toggle: it is the app's own chrome */
 .hwp-topbar-button {
-  height: 22px;
-  padding: 0 9px;
+  height: 24px;
+  padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -420,9 +457,9 @@ body {
 .doc-check-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   overflow: auto;
-  padding: 10px 12px;
+  padding: 8px 12px;
 }
 
 .doc-check-tools {
@@ -466,7 +503,7 @@ body {
 }
 
 .doc-check-badge {
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
   white-space: nowrap;
@@ -491,7 +528,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -534,13 +571,13 @@ body {
 .doc-check-places {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 4px 8px;
 }
 
 .doc-check-place {
   max-width: 100%;
   overflow: hidden;
-  padding: 1px 0;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: var(--accent);
@@ -586,7 +623,7 @@ body {
 .doc-check-extra {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex: 1 1 100%;
   color: var(--text-secondary);
   font-size: var(--text-caption);
@@ -598,7 +635,7 @@ body {
 .doc-check-again {
   flex: none;
   height: 24px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--surface);
@@ -660,7 +697,7 @@ body {
 
 .doc-check-hint {
   margin: 0;
-  padding: 6px 12px 10px;
+  padding: 6px 12px 8px;
   border-top: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   font-size: var(--text-caption);
@@ -696,14 +733,14 @@ body {
   align-items: center;
   gap: 6px;
   flex: none;
-  padding: 6px 10px;
+  padding: 6px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 
 .hwp-preview-button {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--surface);
@@ -818,7 +855,7 @@ body {
 .hwp-preview-layout {
   width: 300px;
   overflow: auto;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-left: 1px solid var(--border);
   background: var(--surface);
 }
@@ -868,7 +905,7 @@ body {
   position: absolute;
   right: 4px;
   bottom: 4px;
-  padding: 0 3px;
+  padding: 0 4px;
   border: 1px solid var(--border-subtle);
   border-radius: 3px;
   background: var(--surface);
@@ -1050,7 +1087,7 @@ body {
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
   height: 28px;
   padding: 0 8px;
@@ -1106,7 +1143,7 @@ body {
 
 .workpane-placeholder {
   margin: 0;
-  padding: 20px 14px;
+  padding: 16px 16px;
   color: var(--text-secondary);
   font-size: var(--text-caption);
   line-height: 1.5;
@@ -1202,7 +1239,7 @@ body {
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
-  padding-inline: 18px 10px;
+  padding-inline: 16px 12px;
   background: var(--ieum-dialog-title-surface);
   border-bottom: 1px solid var(--ieum-dialog-line);
   color: var(--ieum-dialog-title-ink);
@@ -1223,7 +1260,7 @@ body {
 
 .stale-modal-badge {
   flex: 0 0 auto;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border: 1px solid var(--ieum-dialog-accent-line);
   border-radius: 999px;
   background: var(--ieum-dialog-accent-soft);
@@ -1268,7 +1305,7 @@ body {
   gap: 12px;
   overflow: auto;
   scrollbar-width: thin;
-  padding: 16px 18px;
+  padding: 16px 16px;
 }
 
 .stale-modal-message {
@@ -1283,7 +1320,7 @@ body {
   flex-direction: column;
   gap: 6px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 8px 12px;
   list-style: none;
   border: 1px solid var(--ieum-dialog-line);
   border-radius: var(--ieum-dialog-radius-control);
@@ -1294,7 +1331,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--ieum-dialog-line-soft);
 }
@@ -1321,7 +1358,7 @@ body {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px;
+  padding: 12px 16px;
   border-top: 1px solid var(--ieum-dialog-line-soft);
   background: var(--ieum-dialog-surface-sunken);
 }

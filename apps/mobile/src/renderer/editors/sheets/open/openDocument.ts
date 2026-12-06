@@ -105,7 +105,7 @@ export async function openSheetsDocument(request: EditorOpenRequest): Promise<Ed
       ? 'sheetsPasswordTitle'
       : openNoticeKey({ ext: request.session.ext.toLowerCase(), externalLinks }),
     start: (host) => {
-      const started = startSheetsDocument(host, opened)
+      const started = startSheetsDocument(host, opened, request.initialLocation)
       const hiddenNotice = hiddenVisualsNoticeKey(opened.file)
       // once per open (a save's reopen does not come here), after the open's own notice
       if (hiddenNotice) setTimeout(() => host.showToast(host.translate(hiddenNotice)), 0)

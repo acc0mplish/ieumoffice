@@ -7,4 +7,9 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 // Under Node (the test runner) PDF.js has already chosen its in-process worker; keep it.
 if (!GlobalWorkerOptions.workerSrc) GlobalWorkerOptions.workerSrc = workerUrl
 
-export { AnnotationMode, TextLayer, getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+export {
+  AnnotationMode,
+  PDFDataRangeTransport,
+  TextLayer,
+  getDocument,
+} from 'pdfjs-dist/legacy/build/pdf.mjs'

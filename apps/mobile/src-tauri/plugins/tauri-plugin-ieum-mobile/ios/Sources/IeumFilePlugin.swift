@@ -41,6 +41,16 @@ struct FolderListArgs: Decodable {
     let subPath: [String]
 }
 
+struct WalkFolderTreeArgs: Decodable {
+    let uri: String
+    let subPath: [String]
+    let exts: [String]
+}
+
+struct PathOnlyArgs: Decodable {
+    let path: String
+}
+
 struct NameArgs: Decodable {
     let uri: String
     let newName: String
@@ -1010,6 +1020,192 @@ public final class IeumFilePlugin: Plugin {
             entries.append(entry)
         }
         invoke.resolve(["entries": entries])
+    }
+
+    /// Recursively walks a linked folder inside a single security-scoped access window.
+    /// Skips hidden files, packages, symlinks, and reports non-downloaded iCloud items as
+    /// `cloudOnly: true` without triggering background downloads.
+    @objc public func walkFolderTree(_ invoke: Invoke) throws {
+        let args = try invoke.parseArgs(WalkFolderTreeArgs.self)
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let resolved = self.resolveBookmark(args.uri) else {
+                invoke.reject("PERMISSION_DENIED: folder missing")
+                return
+            }
+            let root = resolved.url
+            let activeBookmark = resolved.bookmark
+            let accessed = root.startAccessingSecurityScopedResource()
+            defer {
+                if accessed { root.stopAccessingSecurityScopedResource() }
+            }
+            if !accessed {
+                invoke.reject("PERMISSION_DENIED: folder grant lost")
+                return
+            }
+            var startDir = root
+            for name in args.subPath {
+                guard self.isValidName(name) else {
+                    invoke.reject("NOT_FOUND: invalid sub folder name")
+                    return
+                }
+                startDir = startDir.appendingPathComponent(name, isDirectory: true)
+                var isDir: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: startDir.path, isDirectory: &isDir), isDir.boolValue else {
+                    invoke.reject("NOT_FOUND: sub folder missing")
+                    return
+                }
+            }
+
+            let wantedExts = Set(
+                args.exts
+                    .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ". \t")).lowercased() }
+                    .filter { !$0.isEmpty }
+            )
+            let resourceKeys: [URLResourceKey] = [
+                .isDirectoryKey,
+                .isSymbolicLinkKey,
+                .fileSizeKey,
+                .contentModificationDateKey,
+                .isUbiquitousItemKey,
+                .ubiquitousItemDownloadingStatusKey
+            ]
+            let keySet = Set(resourceKeys)
+            let startStdPath = startDir.standardizedFileURL.path
+            let startPrefix = startStdPath.hasSuffix("/") ? startStdPath : startStdPath + "/"
+            let maxDepth = 64
+
+            guard let enumerator = FileManager.default.enumerator(
+                at: startDir,
+                includingPropertiesForKeys: resourceKeys,
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            ) else {
+                invoke.reject("PERMISSION_DENIED: unable to enumerate folder")
+                return
+            }
+
+            var files: [[String: Any]] = []
+            while let item = enumerator.nextObject() as? URL {
+                autoreleasepool {
+                    let values = try? item.resourceValues(forKeys: keySet)
+                    if values?.isSymbolicLink == true {
+                        enumerator.skipDescendants()
+                        return
+                    }
+                    let itemPath = item.standardizedFileURL.path
+                    guard itemPath.hasPrefix(startPrefix) else { return }
+                    let relFull = String(itemPath.dropFirst(startPrefix.count))
+                    let parts = relFull.split(separator: "/").map(String.init)
+                    if parts.isEmpty || parts.contains(where: { $0.hasPrefix(".") }) {
+                        if values?.isDirectory == true { enumerator.skipDescendants() }
+                        return
+                    }
+                    if values?.isDirectory == true {
+                        if parts.count >= maxDepth {
+                            enumerator.skipDescendants()
+                        }
+                        return
+                    }
+                    if parts.count > maxDepth + 1 { return }
+
+                    let name = item.lastPathComponent
+                    if !wantedExts.isEmpty {
+                        let ext = item.pathExtension.lowercased()
+                        if ext.isEmpty || name.hasPrefix(".") || !wantedExts.contains(ext) {
+                            return
+                        }
+                    }
+
+                    let relDir = parts.count > 1 ? parts.dropLast().joined(separator: "/") : ""
+                    let tokenRel = (args.subPath + parts).joined(separator: "/")
+                    let isUbiquitous = values?.isUbiquitousItem ?? false
+                    let cloudOnly = isUbiquitous
+                        && values?.ubiquitousItemDownloadingStatus == URLUbiquitousItemDownloadingStatus.notDownloaded
+
+                    var entry: [String: Any] = [
+                        "uri": self.treeToken(bookmark: activeBookmark, relativePath: tokenRel),
+                        "name": name,
+                        "relativePath": relDir,
+                        "cloudOnly": cloudOnly
+                    ]
+                    if let size = values?.fileSize {
+                        entry["sizeBytes"] = size
+                    }
+                    if let modified = values?.contentModificationDate {
+                        entry["modifiedMs"] = Int64(modified.timeIntervalSince1970 * 1000)
+                    }
+                    files.append(entry)
+                }
+            }
+            invoke.resolve(["files": files])
+        }
+    }
+
+    /// Extracts plain text page-by-page from a staged local PDF using PDFKit inside per-page
+    /// autoreleasepools so native memory remains flat on large documents.
+    @objc public func extractPdfPages(_ invoke: Invoke) throws {
+        let args = try invoke.parseArgs(PathOnlyArgs.self)
+        guard let srcUrl = appLocalFile(args.path), FileManager.default.fileExists(atPath: srcUrl.path) else {
+            invoke.reject("INVALID_ARGUMENT: PDF path must stay inside app cache directories")
+            return
+        }
+        DispatchQueue.global(qos: .utility).async {
+            guard let doc = PDFDocument(url: srcUrl) else {
+                invoke.resolve([
+                    "status": "corrupt",
+                    "pageCount": 0,
+                    "pages": []
+                ])
+                return
+            }
+            if doc.isLocked {
+                invoke.resolve([
+                    "status": "encrypted",
+                    "pageCount": doc.pageCount,
+                    "pages": []
+                ])
+                return
+            }
+            var pages: [[String: Any]] = []
+            pages.reserveCapacity(doc.pageCount)
+            for idx in 0..<doc.pageCount {
+                autoreleasepool {
+                    let text = doc.page(at: idx)?.string ?? ""
+                    pages.append([
+                        "page": idx + 1,
+                        "text": text
+                    ])
+                }
+            }
+            invoke.resolve([
+                "status": "ok",
+                "pageCount": doc.pageCount,
+                "pages": pages
+            ])
+        }
+    }
+
+    /// Marks a local file or directory inside the app's own storage as excluded from iCloud/iTunes backup.
+    @objc public func excludeFromBackup(_ invoke: Invoke) throws {
+        let args = try invoke.parseArgs(PathOnlyArgs.self)
+        let candidate = URL(fileURLWithPath: args.path).standardizedFileURL.resolvingSymlinksInPath()
+        let allowedRoots = [
+            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first,
+            FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+            FileManager.default.temporaryDirectory
+        ].compactMap { $0?.standardizedFileURL.resolvingSymlinksInPath().path }
+        guard allowedRoots.contains(where: { candidate.path == $0 || candidate.path.hasPrefix($0 + "/") }) else {
+            invoke.reject("INVALID_ARGUMENT: path must stay inside app directories")
+            return
+        }
+        do {
+            var target = candidate
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try target.setResourceValues(values)
+            invoke.resolve(["ok": true])
+        } catch {
+            invoke.reject("IO_ERROR: \(error.localizedDescription)")
+        }
     }
 
     @objc public func renameDocument(_ invoke: Invoke) throws {

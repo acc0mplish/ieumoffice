@@ -20,7 +20,7 @@
   flex: 0 0 auto;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface);
 }
@@ -132,7 +132,7 @@
   flex: 0 0 auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface-subtle);
 }
@@ -141,7 +141,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--border);
@@ -186,7 +186,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-caption);
   line-height: 1.4;
@@ -241,7 +241,7 @@
   flex: 0 0 auto;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--color-ai-changed-line);
   background: var(--color-ai-changed-bg);
   color: var(--text);
@@ -305,7 +305,7 @@
   flex: 0 0 auto;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface);
 }
@@ -314,7 +314,7 @@
   width: 100%;
   min-width: 0;
   height: 28px;
-  padding: 0 7px;
+  padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-6);
   background: var(--surface);
@@ -333,7 +333,7 @@
   width: 100%;
   min-width: 0;
   min-height: 48px;
-  padding: 5px 7px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-6);
   background: var(--surface);
@@ -388,7 +388,7 @@
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border: 0;
   border-radius: var(--radius-6);
   background: transparent;
@@ -413,7 +413,7 @@
   display: inline-flex;
   align-items: center;
   height: 22px;
-  padding: 0 7px;
+  padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-12);
   background: var(--surface);
@@ -439,9 +439,9 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   max-height: 58%;
-  padding: 9px 10px;
+  padding: 8px 12px;
   overflow-y: auto;
   border-bottom: 1px solid var(--border);
   background: var(--surface-subtle);
@@ -464,7 +464,7 @@
 .bib-field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -486,7 +486,7 @@
 }
 
 .bib-form-error {
-  padding: 5px 7px;
+  padding: 4px 8px;
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-6);
   background: var(--danger-bg);
@@ -498,7 +498,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 5px;
+  gap: 6px;
   padding-top: 2px;
 }
 
@@ -591,7 +591,7 @@
 
 .bib-empty-state {
   margin: 0;
-  padding: 18px 12px;
+  padding: 16px 12px;
   color: var(--text-secondary);
   font-size: var(--text-caption);
   line-height: 1.5;
@@ -602,7 +602,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 4px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--accent-soft);
   color: var(--accent);
@@ -613,8 +613,8 @@
 .bib-entry-card {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
-  padding: 8px 10px;
+  gap: 6px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface);
 }
@@ -651,7 +651,7 @@
 .bib-key-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 5px;
+  padding: 2px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-6);
   background: var(--surface-subtle);
@@ -667,7 +667,7 @@
 .bib-unverified-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 5px;
+  padding: 2px 6px;
   border: 1px solid var(--color-ai-changed-line);
   border-radius: var(--radius-6);
   background: var(--color-ai-changed-bg);
@@ -699,11 +699,11 @@
 .bib-entry-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 4px;
 }
 
 .bib-entry-tag {
-  padding: 0 5px;
+  padding: 0 6px;
   border-radius: var(--radius-6);
   background: var(--surface-subtle);
   color: var(--text-tertiary);
@@ -724,7 +724,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface);
 }
@@ -738,9 +738,9 @@
 .bib-audit-row {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface);

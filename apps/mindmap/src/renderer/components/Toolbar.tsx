@@ -197,6 +197,26 @@ export function Toolbar(p: ToolbarProps) {
       </div>
 
       <div className="ribbon-body mm-tools" role="toolbar" aria-label={t('appName')}>
+        {/* the AI group comes first, as in every editor's ribbon (DESIGN.md) */}
+        {p.aiOn !== false && (
+          <>
+            <span className="mm-tools-ai">
+              <button
+                type="button"
+                className={`mm-ai-entry ai-entry${p.aiOpen ? ' active' : ''}`}
+                data-tip={t('aiOpenAssistant')}
+                data-action="ai"
+                aria-pressed={p.aiOpen}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={p.onToggleAi}
+              >
+                <AiMark size={18} />
+                <span>{aiSubscriptionText(lang, 'aiAssistant')}</span>
+              </button>
+            </span>
+            <span className="rb-sep" />
+          </>
+        )}
         <div className="ribbon-group">
           <div className="ribbon-group-items">
             <ToolButton
@@ -415,22 +435,6 @@ export function Toolbar(p: ToolbarProps) {
             </ToolButton>
           </div>
         </div>
-        <span className="mm-tools-end">
-          {p.aiOn !== false && (
-            <button
-              type="button"
-              className={`mm-ai-entry ai-entry${p.aiOpen ? ' active' : ''}`}
-              data-tip={t('aiOpenAssistant')}
-              data-action="ai"
-              aria-pressed={p.aiOpen}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={p.onToggleAi}
-            >
-              <AiMark size={18} />
-              <span>{aiSubscriptionText(lang, 'aiAssistant')}</span>
-            </button>
-          )}
-        </span>
       </div>
     </header>
   )

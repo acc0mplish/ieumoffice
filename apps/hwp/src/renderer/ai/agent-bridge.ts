@@ -152,6 +152,7 @@ const METHODS = [
   'getMacroRecordingState',
   'installMacroMenu',
   'syncMacroSlots',
+  'reserveMenuSpace',
 ] as const satisfies readonly (keyof AgentPluginSurface)[]
 
 export function createAgentBridge(getEditor: () => AgentBridgeEditor | null): AgentBridge {

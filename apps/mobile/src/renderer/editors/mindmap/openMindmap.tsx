@@ -77,7 +77,11 @@ export async function openMindmapDocument(request: EditorOpenRequest): Promise<E
         recovered,
       })
       const Workspace = (props: Parameters<typeof MindmapWorkspace>[0]['workspaceProps']) => (
-        <MindmapWorkspace doc={controller} workspaceProps={props} />
+        <MindmapWorkspace
+          doc={controller}
+          workspaceProps={props}
+          initialLocation={request.initialLocation}
+        />
       )
       return controller.toEditorDocument(Workspace)
     },

@@ -17,11 +17,13 @@ mod mobile_bridge {
     use crate::auth::NativeAuthBridge;
     #[cfg(target_os = "android")]
     use crate::fs::{DeviceDocsAccess, NativeDeviceDoc};
+    #[cfg(target_os = "ios")]
+    use crate::fs::NativePdfTextResult;
     use crate::fs::{
         FolderGrantState, NativeDirs, NativeFileBridge, NativeFolderEntry, NativeFsError,
-        NativeFsErrorKind, NativeHomeError, NativeHomeErrorKind, NativeIncomingBatch, PickedFile,
-        PickedFolder, WRITE_WORK_RELATIVE_DIR, is_openable_external_url, unique_work_path,
-        write_uri_from_file,
+        NativeFsErrorKind, NativeHomeError, NativeHomeErrorKind, NativeIncomingBatch,
+        NativeWalkedFile, PickedFile, PickedFolder, WRITE_WORK_RELATIVE_DIR,
+        is_openable_external_url, unique_work_path, write_uri_from_file,
     };
     use crate::input_access::InputAccess;
     use crate::scan::{
@@ -130,6 +132,28 @@ mod mobile_bridge {
     struct FolderListArgs<'a> {
         uri: &'a str,
         sub_path: &'a [String],
+    }
+
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct WalkFolderTreeArgs<'a> {
+        uri: &'a str,
+        sub_path: &'a [String],
+        exts: &'a [String],
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct WalkFolderTreeResp {
+        #[serde(default)]
+        files: Vec<NativeWalkedFile>,
+    }
+
+    #[cfg(target_os = "ios")]
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct PathOnlyArgs<'a> {
+        path: &'a str,
     }
 
     #[derive(Serialize)]
@@ -607,6 +631,49 @@ mod mobile_bridge {
                 .run_mobile_plugin("listDeviceDocs", PickArgs { exts })
                 .map_err(map_home_invoke_err)?;
             Ok(resp.docs)
+        }
+
+        fn walk_folder_tree(
+            &self,
+            folder_uri: &str,
+            sub_path: &[String],
+            exts: &[String],
+        ) -> Result<Vec<NativeWalkedFile>, NativeHomeError> {
+            let resp: WalkFolderTreeResp = self
+                .handle
+                .run_mobile_plugin(
+                    "walkFolderTree",
+                    WalkFolderTreeArgs {
+                        uri: folder_uri,
+                        sub_path,
+                        exts,
+                    },
+                )
+                .map_err(map_home_invoke_err)?;
+            Ok(resp.files)
+        }
+
+        #[cfg(target_os = "ios")]
+        fn extract_pdf_pages(
+            &self,
+            src_path: &Path,
+        ) -> Result<Option<NativePdfTextResult>, NativeFsError> {
+            let path = path_arg(src_path)?;
+            let resp: NativePdfTextResult = self
+                .handle
+                .run_mobile_plugin("extractPdfPages", PathOnlyArgs { path })
+                .map_err(map_invoke_err)?;
+            Ok(Some(resp))
+        }
+
+        #[cfg(target_os = "ios")]
+        fn exclude_from_backup(&self, path: &Path) -> Result<(), NativeFsError> {
+            let path = path_arg(path)?;
+            let _: serde_json::Value = self
+                .handle
+                .run_mobile_plugin("excludeFromBackup", PathOnlyArgs { path })
+                .map_err(map_invoke_err)?;
+            Ok(())
         }
     }
 

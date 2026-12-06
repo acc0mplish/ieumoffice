@@ -5,6 +5,7 @@
  * Later tasks change their area's slot file, not this one.
  */
 import { Suspense, lazy, useCallback, useState, type ComponentType } from 'react'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import { DocSkeleton } from '../../../ds'
 import { translateMobile, type MobileStringKey } from '../../../i18n'
 import { EditorShell } from '../../../shell/EditorShell'
@@ -22,6 +23,7 @@ export function createSheetsWorkspace(
   host: EditorHost,
   opened: OpenedSheetsWorkbook,
   grid: SheetsGridAccess,
+  initialLocation?: DocumentJumpTarget,
 ): ComponentType<EditorWorkspaceProps> {
   return function SheetsWorkspace({ frame, mode, canEdit, lang, theme }: EditorWorkspaceProps) {
     const [cellEditing, setCellEditing] = useState(false)
@@ -56,6 +58,7 @@ export function createSheetsWorkspace(
             editingCell={editingCell}
             onCellEditing={setCellEditing}
             access={grid}
+            initialLocation={initialLocation}
           />
         </Suspense>
         {items.overlays}

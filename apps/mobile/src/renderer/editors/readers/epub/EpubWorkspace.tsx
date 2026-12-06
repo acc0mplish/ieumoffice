@@ -16,6 +16,7 @@
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Params } from '@genoffice/i18n'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type { EpubRefusalReason } from '@genoffice/epub-engine/core'
 import {
   IconReaderSearch,
@@ -120,6 +121,8 @@ export interface EpubWorkspaceProps extends EditorWorkspaceProps {
   readonly reader: EpubReader
   /** when the document started opening (Date.now()) */
   readonly since: number
+  /** Optional jump target from multi-document search. */
+  readonly initialLocation?: DocumentJumpTarget
 }
 
 const noop = () => {}
@@ -285,7 +288,7 @@ const PILL_MAX: Record<MobileWindowClass, string> = {
   large: '28rem',
 }
 
-function ReadingScreen({ frame, lang, theme, reader }: EpubWorkspaceProps) {
+function ReadingScreen({ frame, lang, theme, reader, initialLocation }: EpubWorkspaceProps) {
   const book = reader.book!
   const facts = book.facts
   const state = useSyncExternalStore(reader.subscribe, reader.getState)
@@ -932,19 +935,34 @@ function ReadingScreen({ frame, lang, theme, reader }: EpubWorkspaceProps) {
   const apiLoad = useRef(load)
   apiLoad.current = load
 
+  const initialJumpDoneRef = useRef(false)
   // the place the document is at: the chapter kept on screen, else drawn now
   useEffect(() => {
+    const jump =
+      !initialJumpDoneRef.current && initialLocation?.kind === 'epub' ? initialLocation : null
+    if (jump) initialJumpDoneRef.current = true
     const place = reader.place
-    const target: Target = place.blockId ? { kind: 'block', id: place.blockId } : { kind: 'start' }
+    const targetSpine = jump
+      ? Math.max(0, Math.min(Math.max(0, facts.chapterCount - 1), jump.spineIndex))
+      : place.spineIndex
+    const target: Target = jump
+      ? {
+          kind: 'hit',
+          start: Math.max(0, jump.charOffset),
+          length: Math.max(1, jump.charLength),
+        }
+      : place.blockId
+        ? { kind: 'block', id: place.blockId }
+        : { kind: 'start' }
     const kept = reader.shown
-    if (kept && kept.view.spineIndex === place.spineIndex) {
+    if (!jump && kept && kept.view.spineIndex === targetSpine) {
       const next = { chapter: kept, key: ++tokenRef.current }
       targetRef.current = target
       shownRef.current = next
       reader.showChapter(kept)
       setShown(next)
     } else {
-      void apiLoad.current(place.spineIndex, target)
+      void apiLoad.current(targetSpine, target)
     }
     const timers = timersRef.current
     const tokens = tokenRef
@@ -956,7 +974,7 @@ function ReadingScreen({ frame, lang, theme, reader }: EpubWorkspaceProps) {
       timers.relayout = null
       timers.scroll = null
     }
-  }, [reader])
+  }, [reader, initialLocation, facts.chapterCount])
 
   // a new chapter frame: wire it once its document is there
   useEffect(() => {

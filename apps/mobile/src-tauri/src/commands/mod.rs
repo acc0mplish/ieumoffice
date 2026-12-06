@@ -9,4 +9,5 @@ pub mod pdf_tools;
 pub mod prefs;
 pub mod readers;
 pub mod scan;
+pub mod search;
 pub mod sheets;

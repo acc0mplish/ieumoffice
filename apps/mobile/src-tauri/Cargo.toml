@@ -20,6 +20,7 @@ aes-gcm = "0.10"
 base64 = "0.22"
 cbc = "0.1"
 cfb = "0.15"
+encoding_rs = "0.8"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 futures-util = "0.3"
 hwp5-wasm = { path = "../../../packages/hwp5-wasm" }
@@ -36,6 +37,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-ieum-mobile = { path = "plugins/tauri-plugin-ieum-mobile" }
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+unicode-normalization = "0.1"
 url = "2"
 uuid = { version = "1", features = ["v4"] }
 zeroize = "1"

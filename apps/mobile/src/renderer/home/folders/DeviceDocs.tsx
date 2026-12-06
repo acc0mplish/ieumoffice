@@ -15,6 +15,7 @@ import {
 import { isMobileCommandError, type MobileClient } from '@genoffice/mobile-bridge/transport'
 import type { ToastRequest } from '../../components/Toast'
 import { DocTypeIcon, IconBack, IconChevronRight, IconFileText } from '../../components/MobileIcons'
+import { IconDocSearch, openDocSearch } from '../../search'
 import { Button, Chip, EmptyState, IconButton, Spinner, iconPx } from '../../ds'
 import { useMobileLocale } from '../../i18n'
 import { useBackLayer } from '../../shell/backStack'
@@ -284,6 +285,12 @@ export function DeviceDocsBrowser({ host, client, onClose, onRevoked }: DeviceDo
         <span className="home-folders-path" role="heading" aria-level={2}>
           {t('homeDeviceDocsTitle')}
         </span>
+        <IconButton
+          label={t('docSearchOpenBtn')}
+          icon={<IconDocSearch size={iconPx('m')} />}
+          data-testid="device-docs-search-btn"
+          onClick={() => openDocSearch({ kind: 'deviceDocs' })}
+        />
       </div>
 
       {state === 'loading' && docs.length === 0 ? (

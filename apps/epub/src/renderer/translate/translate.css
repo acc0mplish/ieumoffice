@@ -16,8 +16,8 @@
 .bt-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
+  gap: 8px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text);
@@ -39,7 +39,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .bt-strip-title {
@@ -83,7 +83,7 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 16px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
@@ -108,7 +108,7 @@
 .bt-field {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .bt-input {
@@ -127,7 +127,7 @@
   flex-direction: column;
   gap: 6px;
   margin: 0;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -196,7 +196,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-left: 22px;
+  padding-left: 24px;
 }
 
 .bt-location-text {
@@ -211,7 +211,7 @@
 
 .bt-summary {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -224,7 +224,7 @@
 
 .bt-warning {
   margin: 0;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--danger-border);
   border-radius: 6px;
   background: var(--danger-bg);
@@ -237,7 +237,7 @@
 }
 
 .bt-restart {
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
 }
@@ -298,10 +298,10 @@
 
 .bt-lines {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .bt-output {

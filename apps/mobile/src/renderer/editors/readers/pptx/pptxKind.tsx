@@ -12,6 +12,7 @@
  */
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import type { ActiveDocState } from '@genoffice/mobile-bridge/session-state'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import { isMobileCommandError, type MobileDocSession } from '@genoffice/mobile-bridge/transport'
 import { EditorShell } from '../../../shell/EditorShell'
 import type { EditorDocument, EditorHost, EditorKind, EditorWorkspaceProps } from '../../editorKind'
@@ -49,7 +50,7 @@ export function createPptxEditorKind(options: PptxKindOptions = {}): EditorKind 
     hasAi: true,
     aiEditing: 'readOnly',
     recoveryFormat: (format) => format,
-    async open({ session, client, recoveryBytesBase64 }) {
+    async open({ session, client, recoveryBytesBase64, initialLocation }) {
       let base64: string | null =
         recoveryBytesBase64 ?? (await client.readFileBytes(session.sessionId)).bytesBase64
       return {
@@ -57,7 +58,7 @@ export function createPptxEditorKind(options: PptxKindOptions = {}): EditorKind 
         start(host) {
           const taken = base64
           base64 = null
-          return startPptxDocument(host, session, taken, options)
+          return startPptxDocument(host, session, taken, options, initialLocation)
         },
         discard() {
           base64 = null
@@ -78,6 +79,7 @@ function startPptxDocument(
   session: MobileDocSession,
   base64: string | null,
   options: PptxKindOptions,
+  initialLocation?: DocumentJumpTarget,
 ): EditorDocument {
   const openingDelayMs = options.openingDelayMs ?? PPTX_OPENING_DELAY_MS
   const startedAt = now()
@@ -113,7 +115,17 @@ function startPptxDocument(
       })
       pending = null
       controller = created
-      if (disposed) created.dispose()
+      if (disposed) {
+        created.dispose()
+      } else if (initialLocation?.kind === 'pptx') {
+        const jump = initialLocation
+        void created.waitReady().then((status) => {
+          if (disposed || status !== 'ready' || created.slideCount() === 0) return
+          const slideIdx = Math.max(0, Math.min(created.slideCount() - 1, jump.slideIndex))
+          created.goTo(slideIdx)
+          if (jump.inNotes) created.setNotesOpen(true)
+        })
+      }
       return created
     },
     () => {

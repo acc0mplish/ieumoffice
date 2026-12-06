@@ -105,6 +105,13 @@ class FolderListArgs {
 }
 
 @InvokeArg
+class WalkFolderTreeArgs {
+    var uri: String = ""
+    var subPath: List<String> = emptyList()
+    var exts: List<String> = emptyList()
+}
+
+@InvokeArg
 class NameArgs {
     var uri: String = ""
     var newName: String = ""
@@ -979,6 +986,87 @@ class IeumFilePlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.resolve(JSObject().apply { put("entries", entries) })
             } catch (err: Exception) {
                 // The folder was moved or deleted, or the provider dropped the grant.
+                invoke.reject("PERMISSION_DENIED: ${err.message}")
+            }
+        }
+    }
+
+    /**
+     * Recursively walks a linked folder (or sub-folder reached via `subPath`) using iterative BFS
+     * directly on SAF document IDs, avoiding repeated path resolution per folder. Skips hidden
+     * dot-entries, prevents cycles via visited document IDs and max depth, and filters by `exts`.
+     */
+    @Command
+    fun walkFolderTree(invoke: Invoke) {
+        val args = invoke.parseArgs(WalkFolderTreeArgs::class.java)
+        val treeUri = Uri.parse(args.uri)
+        workExecutor.execute {
+            val perm = activity.contentResolver.persistedUriPermissions
+                .firstOrNull { it.uri == treeUri }
+            if (perm == null || !perm.isReadPermission) {
+                invoke.reject("PERMISSION_DENIED: folder grant lost")
+                return@execute
+            }
+            try {
+                var startDocId = DocumentsContract.getTreeDocumentId(treeUri)
+                for (name in args.subPath) {
+                    val child = queryChildren(treeUri, startDocId).firstOrNull { it.isDir && it.name == name }
+                    if (child == null) {
+                        invoke.reject("NOT_FOUND: sub folder missing")
+                        return@execute
+                    }
+                    startDocId = child.docId
+                }
+
+                val wantedExts = args.exts
+                    .map { it.trim().trimStart('.').lowercase() }
+                    .filter { it.isNotEmpty() }
+                    .toSet()
+
+                val maxDepth = 64
+                val queue = ArrayDeque<Triple<String, String, Int>>()
+                val visited = HashSet<String>()
+                visited.add(startDocId)
+                queue.add(Triple(startDocId, "", 0))
+
+                val files = JSArray()
+                var isRoot = true
+                while (queue.isNotEmpty()) {
+                    val (docId, relDir, depth) = queue.removeFirst()
+                    val children = try {
+                        queryChildren(treeUri, docId)
+                    } catch (err: Exception) {
+                        if (isRoot) throw err
+                        continue
+                    }
+                    isRoot = false
+                    for (child in children) {
+                        if (child.name.startsWith(".")) continue
+                        if (child.isDir) {
+                            if (depth < maxDepth && visited.add(child.docId)) {
+                                val nextRel = if (relDir.isEmpty()) child.name else "$relDir/${child.name}"
+                                queue.add(Triple(child.docId, nextRel, depth + 1))
+                            }
+                            continue
+                        }
+                        if (wantedExts.isNotEmpty()) {
+                            val dot = child.name.lastIndexOf('.')
+                            if (dot <= 0 || dot >= child.name.length - 1) continue
+                            val ext = child.name.substring(dot + 1).lowercase()
+                            if (!wantedExts.contains(ext)) continue
+                        }
+                        files.put(JSObject().apply {
+                            put("uri", DocumentsContract.buildDocumentUriUsingTree(treeUri, child.docId).toString())
+                            put("name", child.name)
+                            put("relativePath", relDir)
+                            child.size?.let { put("sizeBytes", it) }
+                            child.modified?.let { put("modifiedMs", it) }
+                            put("cloudOnly", false)
+                        })
+                    }
+                }
+                invoke.resolve(JSObject().apply { put("files", files) })
+            } catch (err: Exception) {
                 invoke.reject("PERMISSION_DENIED: ${err.message}")
             }
         }

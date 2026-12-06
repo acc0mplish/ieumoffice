@@ -63,7 +63,7 @@ export function createDocxEditorKind(
     hasAi: true,
     aiEditing: 'readOnly',
     recoveryFormat: () => 'docx',
-    async open({ session, client, recoveryBytesBase64, isUntitled, lang = 'en' }) {
+    async open({ session, client, recoveryBytesBase64, isUntitled, lang = 'en', initialLocation }) {
       const openedAt = Date.now()
       const [parts, data] = await Promise.all([
         (options.loadParts ?? loadParts)(),
@@ -246,6 +246,7 @@ export function createDocxEditorKind(
                     Toolbar={mayEdit ? parts.Toolbar : null}
                     pickImage={pickImage}
                     editability={editability}
+                    initialLocation={initialLocation}
                   />
                 </Suspense>
               )

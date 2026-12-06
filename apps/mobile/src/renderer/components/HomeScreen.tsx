@@ -50,6 +50,7 @@ import { useMobileLocale } from '../i18n'
 import { useBackLayer } from '../shell/backStack'
 import { useViewportLayout } from '../shell/useViewportLayout'
 import { ScanFlow } from '../tools/scan'
+import { DocSearchScreen, IconDocSearch, openDocSearch } from '../search'
 import { HomeActGroupIcon, HomeActStarIcon } from './icons/home'
 import { DocTypeIcon, IconSettings, IeumAppIcon } from './MobileIcons'
 
@@ -443,6 +444,14 @@ export function HomeScreen({
               <IeumAppIcon size={iconPx('xl')} />
               <h1 className="mobile-appbar-title">{t('appTitle')}</h1>
             </div>
+            {host && (
+              <IconButton
+                label={t('docSearchOpenBtn')}
+                icon={<IconDocSearch size={iconPx('m')} />}
+                onClick={() => openDocSearch({ kind: 'allFolders' })}
+                data-testid="home-search-btn"
+              />
+            )}
             {tabs.length === 0 && (
               <IconButton
                 label={t('settings')}
@@ -517,6 +526,8 @@ export function HomeScreen({
       )}
 
       {scanOpen && host && <ScanFlow host={host} onClose={() => setScanOpen(false)} />}
+
+      {host && <DocSearchScreen host={host} />}
     </div>
   )
 }

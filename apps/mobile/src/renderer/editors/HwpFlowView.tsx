@@ -22,6 +22,8 @@ import {
 } from './flowEditing'
 import { buildFlowDocument, buildFlowHtml } from './hwpFlow'
 import { createInputGate, type ClosedInput } from './inputGate'
+import { findInRenderedText, paintFindHighlights } from './markdownFind'
+import { pickFlowMatchIndex } from './hwpSearchJump'
 import { attachPinchZoom } from './pinchZoom'
 import { captureFlowZoomAnchor, type FlowZoomAnchor } from './flowZoomAnchor'
 import type { FlowEngineDocument } from './rhwpEngine'
@@ -38,6 +40,14 @@ export interface HwpFlowViewHandle {
   removeMemo(id: number): boolean
   revealMemo(id: number): void
   reveal(at: BlockAddress): void
+  /**
+   * Locates and highlights the `sectionOccurrence`-th match of `query` inside `section` (or the
+   * `occurrence`-th match across the full flow view) across body paragraphs and table cells.
+   */
+  revealText(
+    query: string,
+    opts?: { section?: number; sectionOccurrence?: number; occurrence?: number },
+  ): boolean
   undo(): void
   redo(): void
   /** Refuses input from now on, until it is released; null when a composition does not end. */
@@ -72,6 +82,8 @@ export interface HwpFlowViewProps {
   readonly onEdit?: () => void
   /** Called when the engine refused an edit (it is undone on screen). */
   readonly onEditRefused?: () => void
+  /** Called when the flow frame finishes rendering the current document bytes. */
+  readonly onReady?: () => void
 }
 
 type EngineDocument = FlowEngineDocument &
@@ -112,6 +124,7 @@ export const HwpFlowView = forwardRef<HwpFlowViewHandle, HwpFlowViewProps>(funct
     onUnavailable,
     onEdit,
     onEditRefused,
+    onReady,
   },
   ref,
 ) {
@@ -150,6 +163,8 @@ export const HwpFlowView = forwardRef<HwpFlowViewHandle, HwpFlowViewProps>(funct
   onEditRef.current = onEdit
   const onEditRefusedRef = useRef(onEditRefused)
   onEditRefusedRef.current = onEditRefused
+  const onReadyRef = useRef(onReady)
+  onReadyRef.current = onReady
 
   useEffect(() => {
     if (!bytes || bytes.byteLength === 0) {
@@ -268,6 +283,7 @@ export const HwpFlowView = forwardRef<HwpFlowViewHandle, HwpFlowViewProps>(funct
       onRefused: () => onEditRefusedRef.current?.(),
     })
     editorRef.current.setEditable(editableRef.current)
+    onReadyRef.current?.()
   }
 
   useEffect(
@@ -354,6 +370,25 @@ export const HwpFlowView = forwardRef<HwpFlowViewHandle, HwpFlowViewProps>(funct
       reveal(at) {
         floating.programScroll()
         editorRef.current?.reveal(at)
+      },
+      revealText(query, opts) {
+        const frameDoc = frameRef.current?.contentDocument
+        const needle = query.trim()
+        if (!frameDoc?.body || !needle) return false
+        const allRanges = findInRenderedText(frameDoc.body, needle)
+        if (allRanges.length === 0) return false
+        const targetIndex = pickFlowMatchIndex(allRanges, opts)
+        const targetRange = allRanges[targetIndex] ?? allRanges[0]
+        if (!targetRange) return false
+        floating.programScroll()
+        const win = frameDoc.defaultView
+        if (win) paintFindHighlights(win, allRanges, targetIndex)
+        const el =
+          targetRange.startContainer.nodeType === Node.ELEMENT_NODE
+            ? (targetRange.startContainer as Element)
+            : targetRange.startContainer.parentElement
+        el?.scrollIntoView?.({ block: 'center' })
+        return true
       },
       undo: () => changeable()?.undo(),
       redo: () => changeable()?.redo(),

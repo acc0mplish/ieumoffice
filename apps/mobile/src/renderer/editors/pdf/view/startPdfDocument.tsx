@@ -2,9 +2,18 @@
 // area) and sharing. Edit mode, saving and recovery copies come on top of this
 // through `PdfDocumentOptions` (PDF-T4).
 import './pdfView.css'
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import type { Lang, Params } from '@genoffice/i18n'
 import { openExternalUrl } from '@genoffice/mobile-bridge/home'
+import type { DocumentJumpTarget } from '@genoffice/mobile-bridge/search'
 import type { DocumentMode } from '@genoffice/mobile-bridge/view-edit-gate'
 import type { MobileClient, MobileDocSession } from '@genoffice/mobile-bridge/transport'
 import type { SearchMatch } from '../../../../../../pdf/src/renderer/search'
@@ -19,7 +28,7 @@ import type { PdfOpenedDocument } from './model'
 import { resolveDestPageIndex } from './outline'
 import { PdfGoToPageSheet } from './PdfGoToPageSheet'
 import { PdfOutlineSheet } from './PdfOutlineSheet'
-import { PdfSearchBar } from './PdfSearchBar'
+import { hitsByPage, PdfSearchBar, searchPdf } from './PdfSearchBar'
 import {
   INITIAL_PDF_VIEW_STATE,
   PdfViewer,
@@ -82,6 +91,8 @@ export interface PdfDocumentOptions {
    * stack, and [Done] could go back past the app's first entry.
    */
   readonly modelSource?: PdfModelSource
+  /** Optional jump target from multi-document search (applied once on first mount). */
+  readonly initialLocation?: DocumentJumpTarget
 }
 
 /** A replaceable document model (the edit session's). */
@@ -171,6 +182,7 @@ export function startPdfDocument(
   const kept = options.keptView ?? createKeptView()
   const useExtension = options.useExtension ?? noExtension
   const source = options.modelSource ?? fixedSource(model)
+  let pendingInitialJump = options.initialLocation?.kind === 'pdf' ? options.initialLocation : null
 
   function PdfWorkspace({ frame, mode, canEdit, lang }: EditorWorkspaceProps) {
     useKeepScreenOn(host.client, mode === 'view')
@@ -226,6 +238,36 @@ export function startPdfDocument(
       if (rect) viewerRef.current?.scrollToPageRect(match.pageIndex, rect)
       else viewerRef.current?.scrollToPage(match.pageIndex)
     }, [])
+
+    useEffect(() => {
+      const target = pendingInitialJump
+      if (!target || model.pages.length === 0) return
+      pendingInitialJump = null
+      const pageIndex = Math.max(0, Math.min(model.pages.length - 1, target.page - 1))
+      const raf = requestAnimationFrame(() => {
+        viewerRef.current?.scrollToPage(pageIndex)
+      })
+      let cancelled = false
+      const query = target.query.trim()
+      if (query) {
+        void searchPdf(model, query)
+          .catch(() => [])
+          .then((found) => {
+            if (cancelled || found.length === 0) return
+            const onPageIdx = found.findIndex((m) => m.pageIndex === pageIndex)
+            const activeIdx = onPageIdx >= 0 ? onPageIdx : 0
+            setHits(hitsByPage(found, activeIdx))
+            const chosen = found[activeIdx]
+            if (chosen && chosen.pageIndex === pageIndex) {
+              goToMatch(chosen)
+            }
+          })
+      }
+      return () => {
+        cancelled = true
+        cancelAnimationFrame(raf)
+      }
+    }, [model, goToMatch])
     const onViewChange = useCallback((view: PdfViewState) => kept.set(view), [])
     const labels = useMemo(
       () => ({

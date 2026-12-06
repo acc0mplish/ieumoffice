@@ -2,6 +2,7 @@
 //! bridge wrappers in `@genoffice/mobile-bridge/home` send (`fileRef`, `folderId`, ...).
 
 use crate::error::{MobileError, MobileErrorCode, MobileResult};
+use crate::search::DocSearchService;
 use crate::storage::{MobileDocSession, ThumbnailPayload};
 use crate::storage::home::{
     AppInfo, ClearStorageKind, ClearStorageResult, CountFolderEntriesResult, DeleteFilesResult,
@@ -49,9 +50,17 @@ pub async fn mobile_home_link_folder(
 #[tauri::command]
 pub async fn mobile_home_unlink_folder(
     state: Home<'_>,
+    search: State<'_, Arc<DocSearchService>>,
     id: String,
 ) -> MobileResult<UnlinkFolderResult> {
-    blocking(state, move |s| s.unlink_folder(&id)).await
+    let search_svc = search.inner().clone();
+    let folder_id = id.clone();
+    // Cancel any active search targeting this folder before revoking its grant.
+    search_svc.cancel_searches_for_folder(&folder_id);
+    let result = blocking(state, move |s| s.unlink_folder(&id)).await?;
+    // Purge after unlink removes the folder record so late index writes cannot revive entries.
+    search_svc.purge_folder_index(&folder_id);
+    Ok(result)
 }
 
 #[tauri::command]

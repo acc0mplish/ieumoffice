@@ -96,7 +96,7 @@ body,
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 5px 10px 0;
+  padding: 4px 12px 0;
   min-height: 39px;
   -webkit-app-region: drag;
 }
@@ -170,7 +170,7 @@ html.genoffice-popover-open .ribbon-tabs {
 .autosave-toggle {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   cursor: pointer;
   margin: 0 4px;
   user-select: none;
@@ -293,17 +293,17 @@ html.genoffice-popover-open .ribbon-tabs {
   font-size: 13px;
 }
 
-/* the AI entry: at the far end, and still there when the row is wider than the window
-   (the buttons before it scroll under it) */
-.mm-tools-end {
+/* the AI entry: first in the row, as in every editor's ribbon, and still there
+   when the row is wider than the window (the buttons after it scroll under it) */
+.mm-tools-ai {
   position: sticky;
-  inset-inline-end: 0;
+  inset-inline-start: 0;
+  z-index: 1;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  margin-inline-start: auto;
   white-space: nowrap;
-  padding-inline: 8px 12px;
+  padding-inline: 8px;
   background: var(--surface);
 }
 
@@ -313,7 +313,7 @@ html.genoffice-popover-open .ribbon-tabs {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   background: var(--border-subtle);
   border-bottom: 1px solid var(--border);
 }
@@ -341,7 +341,7 @@ html.genoffice-popover-open .ribbon-tabs {
   background: var(--surface);
   color: var(--text-primary);
   font-size: 12px;
-  padding: 1px 8px;
+  padding: 2px 8px;
   cursor: pointer;
 }
 
@@ -356,7 +356,7 @@ html.genoffice-popover-open .ribbon-tabs {
   min-height: 0;
   display: flex;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   background: var(--canvas);
 }
 
@@ -634,7 +634,7 @@ html.genoffice-popover-open .ribbon-tabs {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 8px 8px 14px;
+  padding: 8px 8px 8px 16px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -668,7 +668,7 @@ html.genoffice-popover-open .ribbon-tabs {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 12px 12px 14px;
+  padding: 12px 12px 12px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
@@ -690,7 +690,7 @@ html.genoffice-popover-open .ribbon-tabs {
 
 .mm-theme-note {
   margin: 0;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-radius: 6px;
   background: var(--surface-subtle);
   color: var(--text-secondary);
@@ -718,9 +718,9 @@ html.genoffice-popover-open .ribbon-tabs {
 .mm-theme-option {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  padding: 5px 5px 6px;
+  padding: 4px 6px 6px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: none;
@@ -795,7 +795,7 @@ html.genoffice-popover-open .ribbon-tabs {
   align-items: center;
   gap: 8px;
   min-height: 30px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-top: 1px solid var(--border);
   background: var(--surface);
   user-select: none;
@@ -835,7 +835,7 @@ html.genoffice-popover-open .ribbon-tabs {
 .mm-sheet-name {
   max-width: 220px;
   height: 24px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: none;
   background: none;
   color: inherit;
@@ -921,7 +921,7 @@ html.genoffice-popover-open .ribbon-tabs {
 
 .mm-modal {
   width: min(440px, calc(100vw - 48px));
-  padding: 18px 20px 16px;
+  padding: 16px 24px 16px;
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -931,7 +931,7 @@ html.genoffice-popover-open .ribbon-tabs {
 }
 
 .mm-modal-title {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: 17px;
   font-weight: 600;
 }
@@ -946,7 +946,7 @@ html.genoffice-popover-open .ribbon-tabs {
 }
 
 .mm-modal-hint {
-  margin: 6px 0 14px;
+  margin: 6px 0 12px;
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -965,7 +965,7 @@ html.genoffice-popover-open .ribbon-tabs {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: -6px 0 14px;
+  margin: -6px 0 12px;
   font-size: 13px;
   color: var(--text-primary);
   cursor: pointer;
@@ -986,7 +986,7 @@ html.genoffice-popover-open .ribbon-tabs {
 .mm-field {
   width: 100%;
   box-sizing: border-box;
-  padding: 7px 9px;
+  padding: 6px 8px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   background: var(--surface);
@@ -1006,7 +1006,7 @@ html.genoffice-popover-open .ribbon-tabs {
 }
 
 textarea.mm-field {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   min-height: 96px;
 }
 
@@ -1071,7 +1071,7 @@ textarea.mm-field {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 8px 8px 14px;
+  padding: 8px 8px 8px 16px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -1104,7 +1104,7 @@ textarea.mm-field {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 12px;
 }
 
@@ -1121,7 +1121,7 @@ textarea.mm-field {
 .mm-note-field {
   flex: 1;
   min-height: 120px;
-  padding: 9px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-subtle);
@@ -1152,7 +1152,7 @@ textarea.mm-field {
 
 .mm-note-empty {
   margin: 0;
-  padding: 14px;
+  padding: 12px;
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.6;
@@ -1355,7 +1355,7 @@ textarea.mm-field {
 }
 
 .mm-format-section + .mm-format-section {
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -1378,7 +1378,7 @@ textarea.mm-field {
 .mm-format-tab {
   flex: 1 1 0;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: none;
   border-radius: 6px;
   background: none;
@@ -1485,7 +1485,7 @@ textarea.mm-field {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 4px;
+  padding: 4px 4px;
   border: none;
   border-radius: 6px;
   background: none;
@@ -1550,7 +1550,7 @@ textarea.mm-field {
 .mm-boundary-menu-item {
   display: block;
   width: 100%;
-  padding: 6px 14px;
+  padding: 6px 16px;
   border: none;
   background: none;
   color: var(--text-primary);

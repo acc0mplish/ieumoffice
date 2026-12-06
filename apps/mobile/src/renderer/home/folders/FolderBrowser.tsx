@@ -7,6 +7,7 @@ import {
 } from '@genoffice/mobile-bridge/home'
 import type { ToastRequest } from '../../components/Toast'
 import { IconBack, IconChevronRight, IconFolderOpen } from '../../components/MobileIcons'
+import { IconDocSearch, openDocSearch } from '../../search'
 import { EmptyState, IconButton, iconPx } from '../../ds'
 import { useMobileLocale } from '../../i18n'
 import { useBackLayer } from '../../shell/backStack'
@@ -215,6 +216,19 @@ export function FolderBrowser({ host, folder, path, onEnter, onUp, onLost }: Fol
           >
             {pathText}
           </span>
+          <IconButton
+            label={t('docSearchOpenBtn')}
+            icon={<IconDocSearch size={iconPx('m')} />}
+            data-testid="folder-search-btn"
+            onClick={() =>
+              openDocSearch({
+                kind: 'folder',
+                folderId: folder.id,
+                subPath: [...path],
+                label: pathText,
+              })
+            }
+          />
         </div>
       )}
 

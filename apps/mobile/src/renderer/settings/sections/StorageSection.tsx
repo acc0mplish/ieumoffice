@@ -8,6 +8,11 @@ import {
   type ClearStorageKind,
   type StorageUsage,
 } from '@genoffice/mobile-bridge/home'
+import {
+  clearSearchIndex,
+  getSearchIndexStats,
+  type SearchIndexStats,
+} from '@genoffice/mobile-bridge/search'
 import type { MobileAiSettingsSlot } from '../../ai/settingsSlot'
 import { useActiveDocKey, useHomeRuntime } from '../../home/homeRuntime'
 import { Button, SettingsGroup } from '../../ds'
@@ -58,7 +63,8 @@ function StorageCard({ host, activeDocKey, platform }: StorageCardProps) {
   const { t, lang } = useMobileLocale()
   const client = host.client
   const [usage, setUsage] = useState<StorageUsage | null>(null)
-  const [pending, setPending] = useState<ClearStorageKind | null>(null)
+  const [indexStats, setIndexStats] = useState<SearchIndexStats | null>(null)
+  const [pending, setPending] = useState<ClearStorageKind | 'searchIndex' | null>(null)
   const [busy, setBusy] = useState(false)
 
   const reload = useCallback(async () => {
@@ -66,6 +72,11 @@ function StorageCard({ host, activeDocKey, platform }: StorageCardProps) {
       setUsage(readUsage(await storageUsage(client)))
     } catch {
       setUsage(null)
+    }
+    try {
+      setIndexStats(await getSearchIndexStats(client))
+    } catch {
+      setIndexStats(null)
     }
   }, [client])
 
@@ -78,11 +89,10 @@ function StorageCard({ host, activeDocKey, platform }: StorageCardProps) {
     const kind = pending
     setBusy(true)
     try {
-      const res: unknown = await clearStorage(
-        client,
-        kind,
-        kind === 'recovery' ? activeDocKey : undefined,
-      )
+      const res: unknown =
+        kind === 'searchIndex'
+          ? await clearSearchIndex(client)
+          : await clearStorage(client, kind, kind === 'recovery' ? activeDocKey : undefined)
       setPending(null)
       const freed =
         res && typeof res === 'object' ? (res as { freedBytes?: unknown }).freedBytes : undefined
@@ -115,9 +125,17 @@ function StorageCard({ host, activeDocKey, platform }: StorageCardProps) {
         {sizeRow(t('homeSetStorageRecovery'), usage?.recoveryBytes)}
         {sizeRow(t('homeSetStorageTemp'), usage?.tempBytes)}
         {sizeRow(t('homeSetStorageBackups'), usage?.backupBytes)}
+        {sizeRow(t('docSearchStorageIndex'), indexStats?.bytes)}
         <div className="mobile-row-actions home-set-block">
           <Button onClick={() => setPending('temp')} disabled={busy}>
             {t('homeSetStorageClearTemp')}
+          </Button>
+          <Button
+            onClick={() => setPending('searchIndex')}
+            disabled={busy}
+            data-testid="home-set-storage-clear-search-index"
+          >
+            {t('docSearchStorageClearIndex')}
           </Button>
           <Button variant="danger" onClick={() => setPending('recovery')} disabled={busy}>
             {t('homeSetStorageClearRecovery')}
@@ -129,12 +147,16 @@ function StorageCard({ host, activeDocKey, platform }: StorageCardProps) {
         title={
           pending === 'recovery'
             ? t('homeSetStorageClearRecoveryTitle')
-            : t('homeSetStorageClearTempTitle')
+            : pending === 'searchIndex'
+              ? t('docSearchStorageClearIndexTitle')
+              : t('homeSetStorageClearTempTitle')
         }
         body={
           pending === 'recovery'
             ? t('homeSetStorageClearRecoveryBody')
-            : t('homeSetStorageClearTempBody')
+            : pending === 'searchIndex'
+              ? t('docSearchStorageClearIndexBody')
+              : t('homeSetStorageClearTempBody')
         }
         actionLabel={t('homeSetStorageClearAction')}
         busy={busy}

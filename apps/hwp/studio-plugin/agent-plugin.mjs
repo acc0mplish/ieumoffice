@@ -30,6 +30,7 @@ import {
 } from './doc-marks.mjs'
 import { installDialogTheme } from './dialog-theme.mjs'
 import { installToolbarTheme } from './toolbar-theme.mjs'
+import { createMenuReserve, installMenuReserveStyle } from './menu-reserve.mjs'
 import { createMobileTextSelection } from './mobile-text-selection.mjs'
 import {
   MOBILE_TABLE_STATE_EVENT,
@@ -8186,6 +8187,8 @@ let stopMemoClipboard = null
 let stopMemoChannel = null
 /** Stops the status bar's character count (showCharCount). */
 let stopCharCount = null
+/** The slot at the right end of the menu-tab row for the app's buttons (menu-reserve.mjs). */
+let menuReserve = null
 /** A redraw of the memo anchors after a change settles, and the probe for pasted memos. */
 let memoSettleTimer = null
 let memoProbeTimer = null
@@ -8245,6 +8248,8 @@ export const agentPlugin = {
     stopMemoChannel = null
     if (stopCharCount) stopCharCount()
     stopCharCount = null
+    if (menuReserve) menuReserve.stop()
+    menuReserve = null
     if (memoSettleTimer) clearTimeout(memoSettleTimer)
     memoSettleTimer = null
     if (memoProbeTimer) clearTimeout(memoProbeTimer)
@@ -8258,6 +8263,9 @@ export const agentPlugin = {
     installDialogTheme()
     // One grey ink for the toolbar icons (studio-plugin/toolbar-theme.mjs).
     installToolbarTheme()
+    // Room in the menu-tab row for the app's own buttons (studio-plugin/menu-reserve.mjs).
+    // The style is there from the start; the slot opens when the host says how wide.
+    installMenuReserveStyle()
 
     // Wire shared TOC layout/formatting helpers without creating an ESM import cycle.
     const tocHelpers = {
@@ -15219,6 +15227,12 @@ export const agentPlugin = {
         ok: true,
         slots: setAssignedMacroSlots(slots),
       })),
+
+      /** Hold a slot at the right end of the menu-tab row for the app's own buttons. */
+      reserveMenuSpace: guarded((width) => {
+        menuReserve ??= createMenuReserve()
+        return menuReserve.set(width)
+      }),
 
       /** Stop active macro recording and return the generated script and skipped commands. */
       stopMacroRecording: guarded(() => {
