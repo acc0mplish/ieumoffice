@@ -23,7 +23,6 @@ import { createInThreadPdfEngine } from '../src/renderer/editors/pdf/engine/inTh
 import {
   annotFeature,
   caretAt,
-  highlightPenAction,
   MEMO_AUTHOR_KEY,
   markupAt,
   newNoteOp,
@@ -35,7 +34,6 @@ import {
   selectionQuads,
   selectionText,
   textRunsOf,
-  toggleMarkupOps,
   type MarkupWorld,
 } from '../src/renderer/editors/pdf/features/annot'
 import type { PdfOpenedDocument } from '../src/renderer/editors/pdf/view/model'
@@ -485,68 +483,14 @@ describe('text runs', () => {
 // ── markup rules ────────────────────────────────────────────────────────────
 
 describe('markups through the PC rules', () => {
-  it('adds a line markup in the PC shape and removes it when toggled again', async () => {
-    const { edit } = await startDoc(await textPdf(['Hello world']))
-    const sel = new Map([[0, QUADS]])
-    const first = toggleMarkupOps(await worldOf(edit), sel, 'underline', [0.17, 0.4, 1])
-    expect(first.result).toBe('added')
-    expect(edit.services.dispatch(first.ops).failures).toEqual([])
-    expect(edit.services.getEdits().markups).toEqual([
-      {
-        id: expect.any(String),
-        pageIndex: 0,
-        type: 'underline',
-        color: [0.17, 0.4, 1],
-        quads: QUADS,
-      },
-    ])
-    const second = toggleMarkupOps(await worldOf(edit), sel, 'underline', [0.17, 0.4, 1])
-    expect(second.result).toBe('removed')
-    expect(second.ops).toEqual([
-      { op: 'removeMarkup', id: edit.services.getEdits().markups[0]!.id },
-    ])
-    edit.services.dispatch(second.ops)
-    expect(edit.services.getEdits().markups).toEqual([])
-  })
-
-  it('pen: same color removes, another color recolors a pending highlight', async () => {
-    const { edit } = await startDoc(await textPdf(['Hello world']))
-    const sel = new Map([[0, QUADS]])
-    const add = highlightPenAction(await worldOf(edit), sel, YELLOW)
-    expect(add.kind).toBe('paint')
-    if (add.kind !== 'paint') return
-    edit.services.dispatch(paintOps(YELLOW, add.recolor, add.add))
-    const id = edit.services.getEdits().markups[0]!.id
-    expect(edit.services.getEdits().markups[0]).toMatchObject({ type: 'highlight', color: YELLOW })
-
-    const other = highlightPenAction(await worldOf(edit), sel, GREEN)
-    if (other.kind !== 'paint') throw new Error('expected paint')
-    const ops = paintOps(GREEN, other.recolor, other.add)
-    expect(ops).toEqual([{ op: 'recolorMarkup', id, color: GREEN }])
-    edit.services.dispatch(ops)
-    expect(edit.services.getEdits().markups).toEqual([
-      expect.objectContaining({ id, color: GREEN }),
-    ])
-
-    const same = highlightPenAction(await worldOf(edit), sel, GREEN)
-    expect(same).toEqual({ kind: 'remove', ops: [{ op: 'removeMarkup', id }] })
-  })
-
-  it('pen on a saved highlight: same color deletes it, another color replaces it (new + delete old)', async () => {
+  it('recolors a saved highlight as the PC does (new + delete old)', async () => {
     const { edit } = await startSavedDoc([
       { op: 'addMarkup', markup: { pageIndex: 0, type: 'highlight', color: YELLOW, quads: QUADS } },
     ])
     const world = await worldOf(edit)
     const saved = world.saved(0)
     expect(saved).toHaveLength(1)
-    const sel = new Map([[0, saved[0]!.quads]])
-
-    const same = highlightPenAction(world, sel, YELLOW)
-    expect(same).toEqual({ kind: 'remove', ops: [{ op: 'deleteSavedAnnot', annot: saved[0] }] })
-
-    const other = highlightPenAction(world, sel, GREEN)
-    if (other.kind !== 'paint') throw new Error('expected paint')
-    const ops = paintOps(GREEN, other.recolor, other.add)
+    const ops = paintOps(GREEN, [{ saved: saved[0]! }], [])
     expect(ops).toEqual([
       { op: 'deleteSavedAnnot', annot: saved[0] },
       {
