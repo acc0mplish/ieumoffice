@@ -84,12 +84,14 @@ import {
   filePanelInset,
   type FilePanelChoice,
 } from '../shared/file-panel-api'
-import type {
-  SplitDropIntent,
-  SplitOrientation,
-  SplitPaneRole,
-  SplitViewState,
+import {
+  LIVE_SPLIT_KINDS,
+  type SplitDropIntent,
+  type SplitOrientation,
+  type SplitPaneRole,
+  type SplitViewState,
 } from '../shared/split-view-api'
+import { SPLIT_PANE_CHANNELS } from '@genoffice/electron-utils/split-pane-bridge'
 import {
   activationMode,
   clampSplitRatio,
@@ -1594,6 +1596,7 @@ export class TabManager {
         return
       case 'create': {
         let aTabId = this.previousDocumentTab(tabId)
+        if (aTabId === null && this.splitInEditor(tabId, intent.orientation)) return
         if (aTabId === null) {
           aTabId = this.openDuplicatePaneTab(tabId)
           if (aTabId === null) return
@@ -1711,6 +1714,20 @@ export class TabManager {
       this.onChanged()
     }
     this.notifySplitChanged()
+  }
+
+  /**
+   * The same-document split of a kind that splits one document in its own editor (창 나누기,
+   * LIVE_SPLIT_KINDS): the tab stays whole, comes to the front and its editor is asked to
+   * split itself, so both panes edit the one document. False for any other kind, which keeps
+   * the second copy below.
+   */
+  splitInEditor(tabId: string, orientation: SplitOrientation): boolean {
+    const tab = this.tabById(tabId)
+    if (!tab || !tab.view || tab.present || !LIVE_SPLIT_KINDS.has(tab.kind)) return false
+    this.activateTab(tabId)
+    tab.view.webContents.send(SPLIT_PANE_CHANNELS.documentSplit, orientation)
+    return true
   }
 
   /**

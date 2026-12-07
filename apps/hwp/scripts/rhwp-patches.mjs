@@ -275,6 +275,7 @@ import { HANCOM_KEYS_MODULE, studioCommandIds } from '../studio-plugin/hancom-ke
 import { NOTE_TEXT_MODULE } from '../studio-plugin/note-text.mjs'
 import { PC_FONTS_MODULE } from '../studio-plugin/pc-fonts.mjs'
 import { RULER_MARKS_MODULE } from '../studio-plugin/ruler-marks.mjs'
+import { SPLIT_WINDOW_MODULE } from '../studio-plugin/split-window.mjs'
 import { TEXTBOX_EDIT_MODULE } from '../studio-plugin/textbox-edit.mjs'
 import {
   INDEX_MARK_COMMAND,
@@ -316,6 +317,9 @@ export { TEXTBOX_EDIT_MODULE }
 
 /** Module specifier the studio-ruler-para-marks patch imports; build-studio.mjs aliases it. */
 export { RULER_MARKS_MODULE }
+
+/** Module specifier the studio-split-window patch imports; build-studio.mjs aliases it. */
+export { SPLIT_WINDOW_MODULE }
 
 /** Module specifier the studio-wheel-zoom patch imports; build-studio.mjs aliases it. */
 export const WHEEL_ZOOM_MODULE = '@ieum/wheel-zoom'
@@ -1124,6 +1128,28 @@ const PATCHES = {
           'installHancomMainKeys(window, () => inputHandler, dispatcher);\n' +
           '// the Hanja key on a word already typed (the input method only converts while composing)\n' +
           'installHanjaKey(window, () => inputHandler, dispatcher);',
+      },
+    ],
+  },
+  // 창 나누기 (docs/plans/live-split.md): the View menu's split commands and the window function
+  // the app calls when the shell splits this one document (studio-plugin/split-window.mjs). Both
+  // finds are the first lines of the studio-hancom-commands replacements, which run first.
+  'studio-split-window': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]main\.ts$/,
+    edits: [
+      {
+        find: "import { initI18n, t } from '@/i18n/index.ts';",
+        replace:
+          "import { initI18n, t } from '@/i18n/index.ts';\n" +
+          `import { installSplitWindowHost, installSplitWindowMenuItems, splitWindowCommands } from '${SPLIT_WINDOW_MODULE}';`,
+      },
+      {
+        find: 'registry.registerAll(toolCommands);',
+        replace:
+          'registry.registerAll(toolCommands);\n' +
+          'registry.registerAll(splitWindowCommands(getLocale()));\n' +
+          'installSplitWindowMenuItems(document, getLocale());\n' +
+          'installSplitWindowHost(window, dispatcher);',
       },
     ],
   },
@@ -3832,6 +3858,7 @@ export const STUDIO_PATCHES = /** @type {const} */ ([
   'studio-hancom-shortcuts',
   'studio-hancom-labels',
   'studio-hancom-commands',
+  'studio-split-window',
   'studio-hancom-equal-cells',
   'studio-hancom-chords',
   'studio-hancom-page-number',

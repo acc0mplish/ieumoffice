@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { LIVE_SPLIT_KINDS } from '../src/shared/split-view-api'
 
 /**
  * The split-view wiring lives in src/main/index.ts, which can only be imported
@@ -238,6 +239,28 @@ describe('the split memory wiring', () => {
     expect(source).toMatch(/canonicalPath\(aPath\) === canonicalPath\(bPath\)/)
     expect(source).toMatch(/const bTabId = manager\.openDuplicatePaneTab\(aTabId\)/)
     expect(source).toMatch(/manager\.beginSplit\(aTabId, bTabId, orientation, ratio, focus\)/)
+  })
+})
+
+describe('the same-document split of an editor that splits itself (창 나누기)', () => {
+  it('names the kinds whose editor splits one document in itself', () => {
+    expect([...LIVE_SPLIT_KINDS]).toEqual(['hwp'])
+  })
+
+  it('asks such an editor to split before it would open a second copy', () => {
+    expect(tabManagerSource).toMatch(
+      /if \(aTabId === null && this\.splitInEditor\(tabId, intent\.orientation\)\) return\s*\n\s*if \(aTabId === null\) \{\s*\n\s*aTabId = this\.openDuplicatePaneTab\(tabId\)/,
+    )
+    expect(tabManagerSource).toMatch(/!LIVE_SPLIT_KINDS\.has\(tab\.kind\)\) return false/)
+    expect(tabManagerSource).toMatch(
+      /tab\.view\.webContents\.send\(SPLIT_PANE_CHANNELS\.documentSplit, orientation\)/,
+    )
+  })
+
+  it('opens such a document whole when the memory holds it in both panes', () => {
+    expect(source).toMatch(
+      /manager\.list\(\)\.some\(\(tab\) => tab\.id === aTabId && LIVE_SPLIT_KINDS\.has\(tab\.kind\)\)\) return\s*\n\s*const bTabId = manager\.openDuplicatePaneTab\(aTabId\)/,
+    )
   })
 })
 

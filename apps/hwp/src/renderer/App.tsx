@@ -1225,6 +1225,31 @@ export default function App() {
     }
   }, [lang, showMemoBlocked, runStalePrompt])
 
+  // 창 나누기 (docs/plans/live-split.md): the shell's split view hands the split of this one
+  // document to the editor, which shows it in two panes of one document instead of a second copy
+  // of the file. A request that comes before the editor is up waits for it.
+  const pendingDocumentSplitRef = useRef<'side' | 'stack' | null>(null)
+  const runDocumentSplit = useCallback((orientation: 'side' | 'stack'): boolean => {
+    const frame = editorRef.current?.element.contentWindow as
+      (Window & { __ieumSplitWindow?: (orientation: string) => boolean }) | null | undefined
+    if (typeof frame?.__ieumSplitWindow !== 'function') return false
+    frame.__ieumSplitWindow(orientation)
+    frame.focus()
+    return true
+  }, [])
+  useEffect(() => {
+    const off = window.aiOfficeSplit?.onDocumentSplit?.((orientation) => {
+      if (phase === 'ready' && runDocumentSplit(orientation)) return
+      pendingDocumentSplitRef.current = orientation
+    })
+    return () => off?.()
+  }, [phase, runDocumentSplit])
+  useEffect(() => {
+    if (phase !== 'ready') return
+    const pending = pendingDocumentSplitRef.current
+    if (pending && runDocumentSplit(pending)) pendingDocumentSplitRef.current = null
+  }, [phase, runDocumentSplit])
+
   // the embedded editor drops its own Save and Print, so its File menu gets the app's: they
   // go to the main process and come back as the requests Ctrl+S and Ctrl+P make
   useEffect(() => {

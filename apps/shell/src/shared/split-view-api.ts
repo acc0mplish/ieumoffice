@@ -17,6 +17,13 @@ export interface SplitViewState {
   focus: 'a' | 'b'
 }
 
+/**
+ * Tab kinds whose editor splits one document in itself (창 나누기, docs/plans/live-split.md):
+ * splitting such a tab when no other document is open hands the split to the editor instead of
+ * opening a second, unsynchronised copy of the file. Other kinds keep the copy and its save check.
+ */
+export const LIVE_SPLIT_KINDS: ReadonlySet<string> = new Set(['hwp'])
+
 /** Gap between the two panes, in CSS px (tuning value). */
 export const SPLIT_DIVIDER_PX = 6
 /** Minimum width of a pane, in CSS px (tuning value). */

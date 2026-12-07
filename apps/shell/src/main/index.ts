@@ -494,7 +494,7 @@ import {
 } from '@genoffice/ui/ai-panel-prefs'
 import type { DocumentTabKind, TabKind } from '../shared/tabs-api'
 import { TABS_CHANNELS } from '../shared/tabs-api'
-import { SPLIT_TABS_CHANNELS } from '../shared/split-view-api'
+import { LIVE_SPLIT_KINDS, SPLIT_TABS_CHANNELS } from '../shared/split-view-api'
 import type {
   SplitDropIntent,
   SplitHint,
@@ -8715,6 +8715,8 @@ function placeSplitMemoryOrHome(): void {
       manager.openHomeTab()
       return
     }
+    // an editor that splits one document in itself opens whole: its split is not remembered
+    if (manager.list().some((tab) => tab.id === aTabId && LIVE_SPLIT_KINDS.has(tab.kind))) return
     const bTabId = manager.openDuplicatePaneTab(aTabId)
     if (bTabId === null) return
     manager.beginSplit(aTabId, bTabId, orientation, ratio, focus)
