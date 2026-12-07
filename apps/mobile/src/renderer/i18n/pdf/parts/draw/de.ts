@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const de = {
   pdfDrawSettings: 'Stifteinstellungen',
-  pdfDrawTool: 'Werkzeug',
   pdfDrawPen: 'Stift',
   pdfDrawRect: 'Rechteck',
   pdfDrawEllipse: 'Ellipse',
   pdfDrawLine: 'Linie',
   pdfDrawArrow: 'Pfeil',
   pdfDrawEraser: 'Radierer',
+  pdfDrawShape: 'Form',
+  pdfDrawBar: 'Stiftwerkzeuge',
+  pdfDrawClose: 'Stift schließen',
+  pdfDrawFirstHint: 'Ein Finger zeichnet, zwei Finger verschieben die Ansicht',
   pdfDrawColor: 'Farbe',
   pdfDrawColorRed: 'Rot',
   pdfDrawColorYellow: 'Gelb',

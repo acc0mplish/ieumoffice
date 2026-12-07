@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const es = {
   pdfDrawSettings: 'Ajustes del lápiz',
-  pdfDrawTool: 'Herramienta',
   pdfDrawPen: 'Lápiz',
   pdfDrawRect: 'Rectángulo',
   pdfDrawEllipse: 'Elipse',
   pdfDrawLine: 'Línea',
   pdfDrawArrow: 'Flecha',
   pdfDrawEraser: 'Borrador',
+  pdfDrawShape: 'Forma',
+  pdfDrawBar: 'Herramientas de lápiz',
+  pdfDrawClose: 'Cerrar lápiz',
+  pdfDrawFirstHint: 'Un dedo dibuja, dos dedos mueven la vista',
   pdfDrawColor: 'Color',
   pdfDrawColorRed: 'Rojo',
   pdfDrawColorYellow: 'Amarillo',

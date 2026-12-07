@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const pt = {
   pdfDrawSettings: 'Configurações da caneta',
-  pdfDrawTool: 'Ferramenta',
   pdfDrawPen: 'Caneta',
   pdfDrawRect: 'Retângulo',
   pdfDrawEllipse: 'Elipse',
   pdfDrawLine: 'Linha',
   pdfDrawArrow: 'Seta',
   pdfDrawEraser: 'Borracha',
+  pdfDrawShape: 'Forma',
+  pdfDrawBar: 'Ferramentas de caneta',
+  pdfDrawClose: 'Fechar caneta',
+  pdfDrawFirstHint: 'Um dedo desenha, dois dedos movem a vista',
   pdfDrawColor: 'Cor',
   pdfDrawColorRed: 'Vermelho',
   pdfDrawColorYellow: 'Amarelo',

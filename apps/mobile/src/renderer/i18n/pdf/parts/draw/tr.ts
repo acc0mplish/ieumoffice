@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const tr = {
   pdfDrawSettings: 'Kalem ayarları',
-  pdfDrawTool: 'Araç',
   pdfDrawPen: 'Kalem',
   pdfDrawRect: 'Dikdörtgen',
   pdfDrawEllipse: 'Elips',
   pdfDrawLine: 'Çizgi',
   pdfDrawArrow: 'Ok',
   pdfDrawEraser: 'Silgi',
+  pdfDrawShape: 'Şekil',
+  pdfDrawBar: 'Kalem araçları',
+  pdfDrawClose: 'Kalemi kapat',
+  pdfDrawFirstHint: 'Tek parmak çizer, iki parmak görünümü kaydırır',
   pdfDrawColor: 'Renk',
   pdfDrawColorRed: 'Kırmızı',
   pdfDrawColorYellow: 'Sarı',

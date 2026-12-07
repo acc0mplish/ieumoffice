@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const id = {
   pdfDrawSettings: 'Pengaturan pena',
-  pdfDrawTool: 'Alat',
   pdfDrawPen: 'Pena',
   pdfDrawRect: 'Persegi panjang',
   pdfDrawEllipse: 'Elips',
   pdfDrawLine: 'Garis',
   pdfDrawArrow: 'Panah',
   pdfDrawEraser: 'Penghapus',
+  pdfDrawShape: 'Bentuk',
+  pdfDrawBar: 'Alat pena',
+  pdfDrawClose: 'Tutup pena',
+  pdfDrawFirstHint: 'Satu jari menggambar, dua jari menggeser tampilan',
   pdfDrawColor: 'Warna',
   pdfDrawColorRed: 'Merah',
   pdfDrawColorYellow: 'Kuning',

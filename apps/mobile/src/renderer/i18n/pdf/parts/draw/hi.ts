@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const hi = {
   pdfDrawSettings: 'पेन सेटिंग',
-  pdfDrawTool: 'टूल',
   pdfDrawPen: 'पेन',
   pdfDrawRect: 'आयत',
   pdfDrawEllipse: 'दीर्घवृत्त',
   pdfDrawLine: 'रेखा',
   pdfDrawArrow: 'तीर',
   pdfDrawEraser: 'रबर',
+  pdfDrawShape: 'आकृति',
+  pdfDrawBar: 'पेन टूल',
+  pdfDrawClose: 'पेन बंद करें',
+  pdfDrawFirstHint: 'एक उंगली से ड्रॉ करें, दो उंगलियों से स्क्रीन खिसकाएँ',
   pdfDrawColor: 'रंग',
   pdfDrawColorRed: 'लाल',
   pdfDrawColorYellow: 'पीला',
