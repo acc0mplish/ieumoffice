@@ -234,8 +234,6 @@ export const en = {
   appEncConfirmLabel: 'Confirm password',
   appEncMismatch: "The passwords don't match",
   appRecentDocs: 'Recent Documents',
-  appSplitPaneLabel: 'Split pane (read-only preview, scrolls independently)',
-  appRemoveSplit: 'Remove Split',
   appExitReadMode: 'Exit Read Mode (Esc)',
   appExpandAiPanel: 'Expand the AI editing pane',
   appAiRail: 'AI',

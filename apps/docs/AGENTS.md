@@ -10,6 +10,7 @@ Word 문서(.docx)와 ODT(.odt) 에디터다. 그리고 배포되는 앱 전체�
 - 무료 연결 채널(`FREE_AI_IPC_CHANNELS`: `ai:free-connect`, `ai:free-connect-cancel`, `ai:free-disconnect`, `ai:free-quota`, `ai:free-open-key-page`)은 `src/main/free-ai-ipc.ts`의 `registerFreeAiIpc`가 `registerAiIpc` 안에서 등록한다. OpenRouter 브라우저 연결로 받은 키는 여기서 바로 설정 파일에 쓰고 화면에는 넘기지 않는다. 브라우저가 돌아온 뒤 보이는 페이지의 문구는 `src/main/free-ai-strings.ts`(22개 언어)다.
 - 문서 에디터의 AI 패널과 skill(`src/renderer/ai/`): `AiPanel.tsx`, `docs-skill.ts`, 도구(`tools.ts`, `*-ops.ts`), 편집 대기 카드(`edit-queue.ts`), 전송(`transport.ts`). AI 창 첨부 칸에는 로컬 파일(끌어다 놓기·`aiAttachTitle`)과 "Google 드라이브에서 첨부"(`DriveAttachButton`), "이음오피스 문서에서 첨부"(`DocAttachButton`, 결정 0035)가 함께 있다. 입력란의 `@` 문서 목록(결정 0051)은 `docMention`(`docMentionActions`)을 `AiComposer`의 `docs`로 넘기고, 같은 첨부 길로 붙인다. 열린 문서 고르기는 `window.aiOfficeDocs`가 있을 때만 나오고, 고른 파일은 드라이브 첨부와 같은 길(`docs:files-*`)로 첨부 칸에 들어간다.
 - 다른 에디터가 쓰는 문서 생성 흐름 `createAiDocument`(시트와 PDF의 AI가 새 docx·pdf·md를 만들 때 이 함수로 들어온다)와 프로젝트 IPC(`registerProjectIpc`).
+- 창 나누기(결정 0228): 리본 보기 ▸ **분할**(위아래)과 껍데기의 같은 문서 나누기 요청(`aiOfficeSplit.onDocumentSplit`, 좌우)이 `@genoffice/ui`의 `LiveSplit`을 연다. 편집 칸은 `main.editor-scroll` 그대로이고 옆 칸은 그 DOM 사본이다. 사본 칸을 누르면 자리를 바꾸고 `posAtCoords`로 커서를 둔다. 나눈 동안 눈금자는 숨긴다.
 
 ## 맡지 않는 것 (경계)
 

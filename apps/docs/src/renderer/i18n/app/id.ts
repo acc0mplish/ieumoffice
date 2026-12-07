@@ -241,8 +241,6 @@ export const id = {
   appEncConfirmLabel: 'Konfirmasi kata sandi',
   appEncMismatch: 'Kata sandi tidak cocok',
   appRecentDocs: 'Dokumen Terbaru',
-  appSplitPaneLabel: 'Panel terpisah (pratinjau baca-saja, dapat digulir secara independen)',
-  appRemoveSplit: 'Hapus Pemisahan',
   appExitReadMode: 'Keluar dari Mode Baca (Esc)',
   appExpandAiPanel: 'Perluas panel pengeditan AI',
   appAiRail: 'AI',

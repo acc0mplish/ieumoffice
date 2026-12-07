@@ -72,6 +72,7 @@ import {
 } from '../../../sheets/src/main/sheets-main'
 import {
   createSlidesView,
+  shareSlidesSession,
   requestSlidesClose,
   setActiveSlidesWebContents,
   slidesIsDirty,
@@ -84,12 +85,14 @@ import {
   filePanelInset,
   type FilePanelChoice,
 } from '../shared/file-panel-api'
-import type {
-  SplitDropIntent,
-  SplitOrientation,
-  SplitPaneRole,
-  SplitViewState,
+import {
+  splitsInEditor,
+  type SplitDropIntent,
+  type SplitOrientation,
+  type SplitPaneRole,
+  type SplitViewState,
 } from '../shared/split-view-api'
+import { SPLIT_PANE_CHANNELS } from '@genoffice/electron-utils/split-pane-bridge'
 import {
   activationMode,
   clampSplitRatio,
@@ -1594,6 +1597,7 @@ export class TabManager {
         return
       case 'create': {
         let aTabId = this.previousDocumentTab(tabId)
+        if (aTabId === null && this.splitInEditor(tabId, intent.orientation)) return
         if (aTabId === null) {
           aTabId = this.openDuplicatePaneTab(tabId)
           if (aTabId === null) return
@@ -1714,6 +1718,20 @@ export class TabManager {
   }
 
   /**
+   * The same-document split of a kind that splits one document in its own editor (창 나누기,
+   * LIVE_SPLIT_KINDS): the tab stays whole, comes to the front and its editor is asked to
+   * split itself, so both panes edit the one document. False for any other kind, which keeps
+   * the second copy below.
+   */
+  splitInEditor(tabId: string, orientation: SplitOrientation): boolean {
+    const tab = this.tabById(tabId)
+    if (!tab || !tab.view || tab.present || !splitsInEditor(tab.kind, tab.filePath)) return false
+    this.activateTab(tabId)
+    tab.view.webContents.send(SPLIT_PANE_CHANNELS.documentSplit, orientation)
+    return true
+  }
+
+  /**
    * Open a second view of the same document for the same-document split: a
    * fresh tab for the same path, or a blank tab of the same kind when the
    * document has no file yet. Bypasses the single-instance open rule on
@@ -1729,8 +1747,13 @@ export class TabManager {
         return this.openDocsTab(path, path ? undefined : { newBlank: true })
       case 'sheets':
         return this.openSheetsTab(path, path ? undefined : { newBlank: true })
-      case 'slides':
-        return this.openSlidesTab(path)
+      case 'slides': {
+        const id = this.openSlidesTab(path)
+        // an untitled deck has no path to find it by: hand the new view the deck itself
+        const view = this.tabById(id)?.view
+        if (!path && view) shareSlidesSession(tab.view.webContents.id, view.webContents.id)
+        return id
+      }
       case 'pdf':
         return path ? this.openPdfTab(path) : null
       case 'markdown':

@@ -239,8 +239,6 @@ export const tr = {
   appEncConfirmLabel: 'Parolayı onayla',
   appEncMismatch: 'Parolalar eşleşmiyor',
   appRecentDocs: 'Son Belgeler',
-  appSplitPaneLabel: 'Bölmeyi ayır (salt okunur önizleme, bağımsız kaydırılır)',
-  appRemoveSplit: 'Bölmeyi Kaldır',
   appExitReadMode: 'Okuma Modundan Çık (Esc)',
   appExpandAiPanel: 'AI düzenleme bölmesini genişlet',
   appAiRail: 'AI',

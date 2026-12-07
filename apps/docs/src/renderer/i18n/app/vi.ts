@@ -237,8 +237,6 @@ export const vi = {
   appEncConfirmLabel: 'Xác nhận mật khẩu',
   appEncMismatch: 'Mật khẩu không khớp',
   appRecentDocs: 'Tài liệu gần đây',
-  appSplitPaneLabel: 'Chia ngăn (xem trước chỉ đọc, cuộn độc lập)',
-  appRemoveSplit: 'Hủy chia ngăn',
   appExitReadMode: 'Thoát chế độ đọc (Esc)',
   appExpandAiPanel: 'Mở rộng ngăn chỉnh sửa AI',
   appAiRail: 'AI',

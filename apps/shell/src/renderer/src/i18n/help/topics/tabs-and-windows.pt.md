@@ -50,6 +50,7 @@ A guia Início mais à esquerda não pode ser fechada; para voltar de qualquer e
 
 - A guia arrastada fica no painel onde a largou; o outro painel mantém o documento que estava a ver momentos antes.
 - Se houver só um documento aberto, uma cópia do mesmo documento vai para os dois painéis, para ver o início e o fim ao mesmo tempo. Um documento novo ainda não salvo também pode ser dividido.
+- **Documentos Hangul, Word e Markdown** são divididos dentro do próprio editor, em vez de abrir uma cópia. Os dois painéis mostram o mesmo documento, então recortar em um painel e colar no outro muda os dois painéis na hora. Nos slides, os dois painéis compartilham a mesma apresentação, então uma edição em um aparece na hora no outro.
 - Arraste o **divisor** entre os painéis para mudar a proporção, clique duas vezes para meio a meio, ou empurre-o até uma ponta para fechar esse painel; o documento continua aberto como guia.
 
 ## Uma única janela de IA que segue o foco
@@ -60,7 +61,7 @@ A guia Início mais à esquerda não pode ser fechada; para voltar de qualquer e
 - Depois de um fecho normal, **reabrir a aplicação sem ficheiro** traz de volta o último par de documentos divididos exatamente como estava; abri-la com um ficheiro abre apenas esse ficheiro. Depois de um encerramento repentino, os separadores anteriores voltam como descrito abaixo.
 - As guias Início, Ajuda e Apresentação (pré-visualização) não podem entrar num painel; enquanto uma delas está aberta, os dois painéis escondem-se por um momento e voltam quando regressa a uma guia de documento.
 
-Três ou mais painéis, a divisão dentro de uma janela destacada e a sincronização em tempo real das duas cópias ficam para mais tarde.
+Três ou mais painéis, dividir dentro de uma janela destacada e a sincronização ao vivo entre cópias de outros documentos ficam para depois.
 
 ## Quando a aplicação ou o PC se desliga de repente
 

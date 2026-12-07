@@ -249,8 +249,6 @@ export const nl = {
   appEncConfirmLabel: 'Wachtwoord bevestigen',
   appEncMismatch: 'De wachtwoorden komen niet overeen',
   appRecentDocs: 'Recente documenten',
-  appSplitPaneLabel: 'Gesplitst deelvenster (alleen-lezen voorbeeld, onafhankelijk scrollen)',
-  appRemoveSplit: 'Splitsing verwijderen',
   appExitReadMode: 'Leesmodus afsluiten (Esc)',
   appExpandAiPanel: 'AI-bewerkingspaneel uitvouwen',
   appAiRail: 'AI',
