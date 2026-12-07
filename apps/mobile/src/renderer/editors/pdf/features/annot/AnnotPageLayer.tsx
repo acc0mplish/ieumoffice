@@ -7,7 +7,8 @@
 // (`touch-action: pan-y`), so a vertical swipe still scrolls. A finger selects text by
 // a sideways drag that starts on text; long presses are handled by the viewer.
 // Once a selection gesture has started, its touch moves stop scrolling.
-// A mouse or pen drag from text selects in any direction. A tap opens the markup under it.
+// A mouse or pen drag from text selects in any direction. A tap opens the markup under it;
+// that tap's trailing click is swallowed (pressClickGuard.ts) so it cannot close what opened.
 import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
 import {
   pdfRectToCss,
@@ -19,6 +20,7 @@ import type { PageSavedAnnots } from '../../../../../../../pdf/src/renderer/anno
 import { NOTE_FALLBACK_COLOR } from '../../../../../../../pdf/src/renderer/DrawLayer'
 import type { EditSnapshot, PdfFeaturePage } from '../../edit/types'
 import { noteRect, pageThreads } from './noteOps'
+import { swallowPressClick } from './pressClickGuard'
 import { caretAt, selectionQuads, type TextCaret, type TextRun } from './textRuns'
 
 /** Finger travel (CSS px) that turns a press into a drag. */
@@ -211,6 +213,8 @@ export function AnnotPageLayer(props: AnnotPageLayerProps) {
     }
     if (cancelled || g.moved) return
     const at = toPdf(e)
+    // what this tap opens mounts under the finger: its own trailing click must not close it
+    swallowPressClick()
     if (surface === 'note') current.onNoteAt(pageIndex, at)
     else current.onTap(pageIndex, at, START_REACH_PX / scale)
   }
