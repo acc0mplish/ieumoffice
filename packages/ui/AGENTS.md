@@ -28,7 +28,7 @@
 - 디자인 템플릿 글꼴: 폴더 `template-fonts/`(글꼴 파일, 패밀리마다의 라이선스 글, `README.md`)와 그 목록 `src/template-fonts.ts`(`@genoffice/ui/template-fonts`). 폴더는 `src/` 밖에 있어 어느 편집기 빌드에도 복사되지 않는다.
 - 앱 UI 글꼴: 폴더 `ui-fonts/`(`PretendardVariable.woff2`, `Pretendard-OFL.txt`, `README.md`)와 그 목록 `src/ui-fonts.ts`(`@genoffice/ui/ui-fonts`). `src/` 밖에 두어 설치 파일에 `resources/ui-fonts`로 한 번만 들어가고(`apps/shell/electron-builder.cjs`), `installRendererProtocol`과 다이어그램 세션이 `genoffice-app://ui-fonts/<file>`로 내준다. `tokens.css`가 문서 글꼴(`Pretendard`)과 겹치지 않는 전용 이름(`'UI Pretendard'`, 한글 범위 전용 `'UI Pretendard Hangul'`)으로 `@font-face`를 선언해 한국어 UI 전체와 AI 패널에 적용한다.
 - 고급 인쇄의 공용 화면(결정 0141): 쪽 배치 칸(`src/print-layout/PrintLayoutPanel.tsx`), 프린터·매수·한 벌씩·양면 칸(`src/print-layout/PrintJobFields.tsx`, `usePrintJob`), 배치도, 결과 미리 보기, HTML·마인드맵·다이어그램·화이트보드의 작은 인쇄 창(`SimplePrintDialog`), 양면·한 벌씩 맞추기 같은 도우미(`model.ts`, `hooks.ts`), 문구(`strings-print-layout/`, 22개 언어). 화면은 `@genoffice/print-layout/plan`만 값으로 가져온다.
-- 창 나누기(`src/live-split.ts`, 결정 0228): DOM 편집기의 한 문서를 두 칸에 보이는 `LiveSplit`. 편집기의 스크롤 상자가 편집 칸이고, 옆 칸은 바뀔 때마다(최대 120ms에 한 번) 복사한 편집할 수 없는 사본이다. 사본 칸을 누르면 두 칸이 자리·스크롤을 맞바꾸고 `placeCaret`으로 커서를 둔다. 워드·마크다운이 쓴다.
+- 창 나누기(`src/live-split.ts`, 결정 0228): DOM 편집기의 한 문서를 두 칸에 보이는 `LiveSplit`. 편집기의 스크롤 상자가 편집 칸이고, 옆 칸은 바뀐 뒤 입력이 150ms 멈추면 복사한 편집할 수 없는 사본이다(계속 치는 동안에도 1초, 복사가 무거우면 그 여섯 배마다 한 번은 복사한다, `liveSplitMaxWait`). 사본 칸을 누르면 두 칸이 자리·스크롤을 맞바꾸고 `placeCaret`으로 커서를 둔다. 워드·마크다운이 쓴다.
 
 ## 맡지 않는 것 (경계)
 

@@ -4,7 +4,13 @@
 // what is pinned here is the copy, its inertness, the order and sizes, and the trade itself; the
 // built editor is driven by e2e/docs-live-split.spec.ts.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LiveSplit, inertCopy, liveSplitDividerOutcome, liveSplitLayout } from '../src/live-split'
+import {
+  LiveSplit,
+  inertCopy,
+  liveSplitDividerOutcome,
+  liveSplitLayout,
+  liveSplitMaxWait,
+} from '../src/live-split'
 
 function page() {
   document.body.innerHTML = `
@@ -45,6 +51,12 @@ describe('the pure parts', () => {
     expect(liveSplitDividerOutcome(0.98)).toEqual({ close: 1 })
     expect(liveSplitDividerOutcome(0.5)).toEqual({ keep: 0.5 })
     expect(liveSplitDividerOutcome(0.05)).toEqual({ keep: 0.08 })
+  })
+
+  it('waits for quiet up to a second, longer when a copy is costly', () => {
+    expect(liveSplitMaxWait(0)).toBe(1000)
+    expect(liveSplitMaxWait(56)).toBe(1000)
+    expect(liveSplitMaxWait(256)).toBe(1536)
   })
 
   it('makes a copy that cannot be edited, focused or found by id', () => {

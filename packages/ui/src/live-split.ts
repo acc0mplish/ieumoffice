@@ -19,8 +19,19 @@ export const LIVE_SPLIT_DIVIDER_PX = 6
 const MIN_SHARE = 0.08
 /** Letting the divider go this close to an edge closes the pane on that side. */
 const CLOSE_SHARE = 0.04
-/** Copies of the editor's content are made at most this often while it keeps changing, ms. */
-const COPY_INTERVAL_MS = 120
+/** The copy is made once the editor has been quiet this long, ms. */
+const QUIET_MS = 150
+/**
+ * While the editor keeps changing (typing on), a copy is still made at least this often, ms; a
+ * copy that takes long stretches it to a few times its own cost, so a very long document is not
+ * copied between every few keys.
+ */
+const MAX_WAIT_MS = 1000
+
+/** How long to wait for quiet before copying anyway, given what the last copy cost (pure). */
+export function liveSplitMaxWait(lastCopyMs: number): number {
+  return Math.max(MAX_WAIT_MS, Math.round(lastCopyMs * 6))
+}
 
 export interface LiveSplitOptions {
   /** the flex box holding the editor's scroll box; the mirror and the divider are added to it */
@@ -96,7 +107,8 @@ export class LiveSplit {
   private ratio = 0.5
   private activeSlot: 0 | 1 = 0
   private frame = 0
-  private lastCopy = 0
+  private copyCost = 0
+  private pendingSince = 0
   private timer = 0
   private watch: MutationObserver | null = null
   private cleanups: (() => void)[] = []
@@ -152,21 +164,28 @@ export class LiveSplit {
     this.layout()
   }
 
-  /** Copy the editor's content again on the next frame (also done on every change it sees). */
+  /**
+   * Copy the editor's content again once it is quiet (also done on every change it sees): typing
+   * is never held up by a copy, and a long burst still shows in the copy now and then.
+   */
   schedule(): void {
-    if (this.closed || this.frame || this.timer) return
+    if (this.closed || this.frame) return
     const win = this.doc.defaultView
     if (!win) return
-    const wait = COPY_INTERVAL_MS - (Date.now() - this.lastCopy)
+    const now = Date.now()
+    if (!this.pendingSince) this.pendingSince = now
+    if (this.timer) win.clearTimeout(this.timer)
+    const overdue = now - this.pendingSince >= liveSplitMaxWait(this.copyCost)
     const run = () => {
       this.timer = 0
       this.frame = win.requestAnimationFrame(() => {
         this.frame = 0
+        this.pendingSince = 0
         this.copyNow()
       })
     }
-    if (wait > 0) this.timer = win.setTimeout(run, wait)
-    else run()
+    if (overdue) run()
+    else this.timer = win.setTimeout(run, QUIET_MS)
   }
 
   private listen(
@@ -181,7 +200,7 @@ export class LiveSplit {
 
   private copyNow(): void {
     if (this.closed) return
-    this.lastCopy = Date.now()
+    const started = performance.now()
     const top = this.mirror.scrollTop
     const left = this.mirror.scrollLeft
     const copies = Array.from(this.options.real.children).map((child) => inertCopy(child))
@@ -202,6 +221,7 @@ export class LiveSplit {
     })
     this.mirror.scrollTop = top
     this.mirror.scrollLeft = left
+    this.copyCost = performance.now() - started
   }
 
   private layout(): void {

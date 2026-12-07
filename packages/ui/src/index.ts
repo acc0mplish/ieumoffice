@@ -273,6 +273,7 @@ export {
   inertCopy,
   liveSplitDividerOutcome,
   liveSplitLayout,
+  liveSplitMaxWait,
   type LiveSplitOptions,
   type LiveSplitOrientation,
 } from './live-split'
