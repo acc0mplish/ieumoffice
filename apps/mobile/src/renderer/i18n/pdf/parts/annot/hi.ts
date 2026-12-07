@@ -20,4 +20,12 @@ export const hi = {
   pdfAnnotFailed: 'एनोटेशन बदला नहीं जा सका।',
   pdfAnnotNewNote: 'नया नोट',
   pdfAnnotReplyPlaceholder: 'जवाब लिखें',
+  pdfAnnotSlot: 'पेन {n}: {kind}',
+  pdfAnnotSlotSample: 'क',
+  pdfAnnotSlotEditor: 'पेन {n} बदलें',
+  pdfAnnotSlotKind: 'प्रकार',
+  pdfAnnotSlotColor: 'रंग',
+  pdfAnnotAreaNotice: 'इस पेज पर टेक्स्ट नहीं है, इसलिए खींचने पर आयत रंगा जाता है।',
+  pdfAnnotAreaKindNotice: 'बिना टेक्स्ट वाली जगहें हाइलाइट की जाती हैं।',
+  pdfAnnotCloseBar: 'बंद करें',
 } as const satisfies Record<keyof typeof zh, string>

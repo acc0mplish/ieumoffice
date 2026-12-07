@@ -20,4 +20,12 @@ export const es = {
   pdfAnnotFailed: 'No se pudo cambiar la anotación.',
   pdfAnnotNewNote: 'Nota nueva',
   pdfAnnotReplyPlaceholder: 'Escribe una respuesta',
+  pdfAnnotSlot: 'Lápiz {n}: {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Cambiar lápiz {n}',
+  pdfAnnotSlotKind: 'Tipo',
+  pdfAnnotSlotColor: 'Color',
+  pdfAnnotAreaNotice: 'Esta página no tiene texto, así que al arrastrar se resalta un rectángulo.',
+  pdfAnnotAreaKindNotice: 'Las zonas sin texto se resaltan.',
+  pdfAnnotCloseBar: 'Cerrar',
 } as const satisfies Record<keyof typeof zh, string>

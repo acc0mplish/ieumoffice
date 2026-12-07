@@ -20,4 +20,12 @@ export const he = {
   pdfAnnotFailed: 'לא ניתן היה לשנות את ההערה.',
   pdfAnnotNewNote: 'הערה חדשה',
   pdfAnnotReplyPlaceholder: 'כתבו תשובה',
+  pdfAnnotSlot: 'עט {n}: {kind}',
+  pdfAnnotSlotSample: 'א',
+  pdfAnnotSlotEditor: 'שינוי עט {n}',
+  pdfAnnotSlotKind: 'סוג',
+  pdfAnnotSlotColor: 'צבע',
+  pdfAnnotAreaNotice: 'אין טקסט בעמוד הזה, לכן גרירה מסמנת מלבן.',
+  pdfAnnotAreaKindNotice: 'אזורים בלי טקסט מסומנים בהדגשה.',
+  pdfAnnotCloseBar: 'סגירה',
 } as const satisfies Record<keyof typeof zh, string>

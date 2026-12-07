@@ -20,4 +20,12 @@ export const nl = {
   pdfAnnotFailed: 'De aantekening kon niet worden gewijzigd.',
   pdfAnnotNewNote: 'Nieuwe notitie',
   pdfAnnotReplyPlaceholder: 'Schrijf een antwoord',
+  pdfAnnotSlot: 'Pen {n}: {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Pen {n} wijzigen',
+  pdfAnnotSlotKind: 'Soort',
+  pdfAnnotSlotColor: 'Kleur',
+  pdfAnnotAreaNotice: 'Deze pagina heeft geen tekst, dus slepen markeert een rechthoek.',
+  pdfAnnotAreaKindNotice: 'Plekken zonder tekst worden gemarkeerd.',
+  pdfAnnotCloseBar: 'Sluiten',
 } as const satisfies Record<keyof typeof zh, string>

@@ -148,6 +148,8 @@ export function createPdfEditExtension(
               id: `pdfTool-${tool}`,
               label: t(label),
               icon: <Icon size={iconPx('m')} />,
+              // icon and short name together (spec 3.1)
+              showLabel: true,
               pressed: on,
               testId: `pdf-tool-${tool}`,
               onPress: () => {

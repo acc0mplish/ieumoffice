@@ -20,4 +20,12 @@ export const ms = {
   pdfAnnotFailed: 'Anotasi tidak dapat ditukar.',
   pdfAnnotNewNote: 'Nota baharu',
   pdfAnnotReplyPlaceholder: 'Tulis balasan',
+  pdfAnnotSlot: 'Pen {n}: {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Tukar pen {n}',
+  pdfAnnotSlotKind: 'Jenis',
+  pdfAnnotSlotColor: 'Warna',
+  pdfAnnotAreaNotice: 'Halaman ini tiada teks, jadi seretan mewarnakan kotak.',
+  pdfAnnotAreaKindNotice: 'Kawasan tanpa teks diserlahkan.',
+  pdfAnnotCloseBar: 'Tutup',
 } as const satisfies Record<keyof typeof zh, string>

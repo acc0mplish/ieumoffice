@@ -19,4 +19,12 @@ export const zhTW = {
   pdfAnnotFailed: '無法變更註解。',
   pdfAnnotNewNote: '新便箋',
   pdfAnnotReplyPlaceholder: '回覆內容',
+  pdfAnnotSlot: '筆 {n}：{kind}',
+  pdfAnnotSlotSample: '字',
+  pdfAnnotSlotEditor: '變更筆 {n}',
+  pdfAnnotSlotKind: '類型',
+  pdfAnnotSlotColor: '顏色',
+  pdfAnnotAreaNotice: '此頁沒有文字，拖曳會塗出方框。',
+  pdfAnnotAreaKindNotice: '沒有文字的地方以螢光標示塗色。',
+  pdfAnnotCloseBar: '關閉',
 } as const satisfies Record<keyof typeof zh, string>

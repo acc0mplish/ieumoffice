@@ -20,4 +20,12 @@ export const de = {
   pdfAnnotFailed: 'Die Anmerkung konnte nicht geändert werden.',
   pdfAnnotNewNote: 'Neue Notiz',
   pdfAnnotReplyPlaceholder: 'Antwort schreiben',
+  pdfAnnotSlot: 'Stift {n}: {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Stift {n} ändern',
+  pdfAnnotSlotKind: 'Art',
+  pdfAnnotSlotColor: 'Farbe',
+  pdfAnnotAreaNotice: 'Diese Seite hat keinen Text, daher wird ein Rechteck markiert.',
+  pdfAnnotAreaKindNotice: 'Stellen ohne Text werden hervorgehoben.',
+  pdfAnnotCloseBar: 'Schließen',
 } as const satisfies Record<keyof typeof zh, string>

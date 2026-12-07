@@ -99,3 +99,14 @@ export function loadLastSlotByKind(): LastSlotByKind {
 export function saveLastSlotByKind(last: LastSlotByKind): void {
   write(PEN_SLOT_LAST_BY_KIND_KEY, JSON.stringify(last))
 }
+
+/** Set once the "boxes are highlights" notice was shown for a line slot (spec 3.2). */
+export const AREA_KIND_NOTICE_KEY = 'ieum.mobile.pdf.areaKindNoticeShown'
+
+export function loadAreaKindNoticeShown(): boolean {
+  return read(AREA_KIND_NOTICE_KEY) !== null
+}
+
+export function saveAreaKindNoticeShown(): void {
+  write(AREA_KIND_NOTICE_KEY, '1')
+}

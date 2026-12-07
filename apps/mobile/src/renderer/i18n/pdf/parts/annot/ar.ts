@@ -20,4 +20,12 @@ export const ar = {
   pdfAnnotFailed: 'تعذّر تغيير التعليق التوضيحي.',
   pdfAnnotNewNote: 'ملاحظة جديدة',
   pdfAnnotReplyPlaceholder: 'اكتب ردًا',
+  pdfAnnotSlot: 'القلم {n}: {kind}',
+  pdfAnnotSlotSample: 'أ',
+  pdfAnnotSlotEditor: 'تغيير القلم {n}',
+  pdfAnnotSlotKind: 'النوع',
+  pdfAnnotSlotColor: 'اللون',
+  pdfAnnotAreaNotice: 'لا يوجد نص في هذه الصفحة، لذا يُظلِّل السحب مستطيلًا.',
+  pdfAnnotAreaKindNotice: 'تُظلَّل المناطق التي لا تحتوي على نص.',
+  pdfAnnotCloseBar: 'إغلاق',
 } as const satisfies Record<keyof typeof zh, string>
