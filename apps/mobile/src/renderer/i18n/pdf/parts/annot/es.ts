@@ -28,4 +28,8 @@ export const es = {
   pdfAnnotAreaNotice: 'Esta página no tiene texto, así que al arrastrar se resalta un rectángulo.',
   pdfAnnotAreaKindNotice: 'Las zonas sin texto se resaltan.',
   pdfAnnotCloseBar: 'Cerrar',
+  pdfAnnotStripLabel: 'Editar marca',
+  pdfAnnotStripAuthor: 'Marcado por {name}',
+  pdfAnnotAddNote: 'Añadir nota',
+  pdfAnnotEditMemo: 'Editar',
 } as const satisfies Record<keyof typeof zh, string>

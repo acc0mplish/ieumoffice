@@ -28,4 +28,8 @@ export const hi = {
   pdfAnnotAreaNotice: 'इस पेज पर टेक्स्ट नहीं है, इसलिए खींचने पर आयत रंगा जाता है।',
   pdfAnnotAreaKindNotice: 'बिना टेक्स्ट वाली जगहें हाइलाइट की जाती हैं।',
   pdfAnnotCloseBar: 'बंद करें',
+  pdfAnnotStripLabel: 'चिह्न संपादित करें',
+  pdfAnnotStripAuthor: '{name} द्वारा लगाया गया चिह्न',
+  pdfAnnotAddNote: 'नोट जोड़ें',
+  pdfAnnotEditMemo: 'संपादित करें',
 } as const satisfies Record<keyof typeof zh, string>

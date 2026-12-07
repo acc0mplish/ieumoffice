@@ -28,4 +28,8 @@ export const ru = {
   pdfAnnotAreaNotice: 'На этой странице нет текста, поэтому перетаскивание выделяет прямоугольник.',
   pdfAnnotAreaKindNotice: 'Места без текста выделяются маркером.',
   pdfAnnotCloseBar: 'Закрыть',
+  pdfAnnotStripLabel: 'Изменить пометку',
+  pdfAnnotStripAuthor: 'Пометку добавил(а) {name}',
+  pdfAnnotAddNote: 'Добавить заметку',
+  pdfAnnotEditMemo: 'Изменить',
 } as const satisfies Record<keyof typeof zh, string>

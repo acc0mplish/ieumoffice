@@ -28,4 +28,8 @@ export const ms = {
   pdfAnnotAreaNotice: 'Halaman ini tiada teks, jadi seretan mewarnakan kotak.',
   pdfAnnotAreaKindNotice: 'Kawasan tanpa teks diserlahkan.',
   pdfAnnotCloseBar: 'Tutup',
+  pdfAnnotStripLabel: 'Edit tanda',
+  pdfAnnotStripAuthor: 'Ditanda oleh {name}',
+  pdfAnnotAddNote: 'Tambah nota',
+  pdfAnnotEditMemo: 'Edit',
 } as const satisfies Record<keyof typeof zh, string>

@@ -28,4 +28,8 @@ export const en = {
   pdfAnnotAreaNotice: 'This page has no text, so a drag paints a box.',
   pdfAnnotAreaKindNotice: 'Areas without text are painted as a highlight.',
   pdfAnnotCloseBar: 'Close',
+  pdfAnnotStripLabel: 'Edit markup',
+  pdfAnnotStripAuthor: 'Marked by {name}',
+  pdfAnnotAddNote: 'Add memo',
+  pdfAnnotEditMemo: 'Edit',
 } as const satisfies Record<keyof typeof zh, string>

@@ -28,4 +28,8 @@ export const th = {
   pdfAnnotAreaNotice: 'หน้านี้ไม่มีข้อความ การลากจึงระบายเป็นกรอบสี่เหลี่ยม',
   pdfAnnotAreaKindNotice: 'ส่วนที่ไม่มีข้อความจะระบายด้วยไฮไลต์',
   pdfAnnotCloseBar: 'ปิด',
+  pdfAnnotStripLabel: 'แก้ไขเครื่องหมาย',
+  pdfAnnotStripAuthor: 'ทำเครื่องหมายโดย {name}',
+  pdfAnnotAddNote: 'เพิ่มบันทึก',
+  pdfAnnotEditMemo: 'แก้ไข',
 } as const satisfies Record<keyof typeof zh, string>

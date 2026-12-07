@@ -28,4 +28,8 @@ export const fr = {
   pdfAnnotAreaNotice: "Cette page n'a pas de texte : un glisser surligne un rectangle.",
   pdfAnnotAreaKindNotice: 'Les zones sans texte sont surlignées.',
   pdfAnnotCloseBar: 'Fermer',
+  pdfAnnotStripLabel: 'Modifier la marque',
+  pdfAnnotStripAuthor: 'Marqué par {name}',
+  pdfAnnotAddNote: 'Ajouter une note',
+  pdfAnnotEditMemo: 'Modifier',
 } as const satisfies Record<keyof typeof zh, string>

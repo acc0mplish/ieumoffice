@@ -163,6 +163,8 @@ export interface PdfFeatureContext {
   /** This feature's bar tool is the one that is on. */
   readonly toolActive: boolean
   setActiveTool(tool: PdfToolId | null): void
+  /** Switches the document to edit mode; `editing` turns true on a later render. */
+  enterEdit(): void
   /** The page's geometry with its pending rotation (PC `PageGeom`, for pdfRectToCss/viewToPdf/pdfToView). */
   pageGeom(pageIndex: number): PageGeom
   readonly services: PdfEditServices

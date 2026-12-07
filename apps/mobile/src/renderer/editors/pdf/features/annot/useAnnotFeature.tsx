@@ -3,14 +3,18 @@
 // drag over text paints the chosen pen slot (paintPlan.ts: never removes, recolors a
 // touched mark of the same type whole, adds only what no mark of that type covers), a
 // drag on a page with almost no text paints a box (areaHighlight.ts), and [Memo] places
-// one sticky note. A tap on a markup opens its sheet (recolor / delete); notes open
-// with replies, edits and deletes. The long-press menu's highlight and underline keep
-// the PC pens. Every change goes through the PC op registry (`services.dispatch`) and
-// only while editing.
-import { Button, Swatch } from '../../../../ds'
+// one sticky note. While editing with no tool or the highlighter on, a tap on a markup
+// opens its edit strip right beside it (spec 3.3, MarkupStrip.tsx: recolor, memo,
+// delete; a linked memo goes with the markup). Notes open with replies, edits and
+// deletes. While viewing, a tap on a pin or a markup with a linked memo shows the memo
+// read-only with [Edit], which enters edit mode and leaves the memo open to change
+// (spec 3.5); a tap on a plain markup is an ordinary tap. The long-press menu's
+// highlight and underline keep the PC pens. Every change goes through the PC op
+// registry (`services.dispatch`) and only while editing.
+import { Button, iconPx } from '../../../../ds'
 import './annot.css'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { MARKUP_PALETTE } from '../../../../../../../pdf/src/renderer/annotations'
+import { quadToRect } from '../../../../../../../pdf/src/renderer/annotations'
 import {
   findThreadRoot,
   flattenThread,
@@ -24,22 +28,37 @@ import {
 import { Sheet } from '../../../../components/Sheet'
 import { useViewportLayout } from '../../../../shell/useViewportLayout'
 import type { Op, PdfFeatureChrome, PdfFeatureContext } from '../../edit/types'
-import { AnnotPageLayer, type AnnotPreview, type PaintStroke } from './AnnotPageLayer'
+import {
+  AnnotPageLayer,
+  type AnnotPreview,
+  type PaintStroke,
+  type PlaceInStage,
+} from './AnnotPageLayer'
 import { areaHighlightInput, areaKindNotice } from './areaHighlight'
 import { createAnnotCatalog, readSubjects } from './catalog'
-import { HighlighterBar, MARKUP_LABEL } from './HighlighterBar'
+import { HighlighterBar } from './HighlighterBar'
+import { IconAnnotEdit } from './icons'
+import { MarkupStrip, type StripAnchor } from './MarkupStrip'
 import {
   deleteMarkupOps,
   highlightPenAction,
+  liveSavedMarkups,
   markupAt,
   markupColorOf,
-  markupTypeOf,
+  markupPageOf,
   paintOps,
   savedOf,
   toggleMarkupOps,
   type MarkupMatch,
   type MarkupWorld,
 } from './markupOps'
+import {
+  findNoteLinks,
+  lastLineQuad,
+  linkedDeleteOps,
+  noteAnchorFor,
+  type NoteLink,
+} from './noteLink'
 import { newNoteOp, noteDeleteOps, noteEditOps, pageThreads, replyOp } from './noteOps'
 import { overlapPaintOps, planOverlapPaint } from './paintPlan'
 import { rememberSlotChoice, type PenSlot } from './penSlots'
@@ -69,6 +88,12 @@ interface Dragged {
   readonly stroke: PaintStroke
 }
 
+/** The tapped markup with its edit strip's place. */
+interface StripTarget {
+  readonly match: MarkupMatch
+  readonly anchor: StripAnchor
+}
+
 const areaQuad = ([x1, y1, x2, y2]: readonly number[]): number[] => {
   const lo = Math.min(x1!, x2!)
   const hi = Math.max(x1!, x2!)
@@ -77,24 +102,22 @@ const areaQuad = ([x1, y1, x2, y2]: readonly number[]): number[] => {
   return [lo, top, hi, top, lo, bottom, hi, bottom]
 }
 
-function Swatches(props: {
-  readonly current: Rgb | null
-  readonly label: (n: number) => string
-  readonly onPick: (color: Rgb) => void
-}) {
-  return (
-    <>
-      {MARKUP_PALETTE.map((p, i) => (
-        <Swatch
-          key={p.hex}
-          color={p.hex}
-          label={props.label(i + 1)}
-          selected={props.current ? sameColor(props.current, p.color) : false}
-          onSelect={() => props.onPick([...p.color])}
-        />
-      ))}
-    </>
-  )
+const quadsOf = (m: MarkupMatch): number[][] => ('pending' in m ? m.pending.quads : m.saved.quads)
+
+const sameMarkup = (a: MarkupMatch, b: MarkupMatch): boolean =>
+  'pending' in a
+    ? 'pending' in b && a.pending.id === b.pending.id
+    : 'saved' in b && a.saved.objNum === b.saved.objNum
+
+/** The bounds of a markup's quads, PDF user space [x1, y1, x2, y2]. */
+function boundsOf(m: MarkupMatch): [number, number, number, number] {
+  const rects = quadsOf(m).map((q) => quadToRect([...q]))
+  return [
+    Math.min(...rects.map((r) => r[0])),
+    Math.min(...rects.map((r) => r[1])),
+    Math.max(...rects.map((r) => r[2])),
+    Math.max(...rects.map((r) => r[3])),
+  ]
 }
 
 export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
@@ -111,7 +134,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   // the long-press menu's highlight and underline keep the PC pens (spec 3.4)
   const [pens] = useState<Rgb[]>(loadHighlightPens)
   const [lineColors] = useState(loadLineMarkupColors)
-  const [markupSheet, setMarkupSheet] = useState<MarkupMatch | null>(null)
+  const [strip, setStrip] = useState<StripTarget | null>(null)
   const [noteDraft, setNoteDraft] = useState<{ pageIndex: number; at: [number, number] } | null>(
     null,
   )
@@ -123,6 +146,8 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
 
   const editingRef = useRef(editing)
   editingRef.current = editing
+  // the memo [Edit] asked to change while viewing: opened once editing is on
+  const pendingEditThread = useRef<{ pageIndex: number; rootKey: string } | null>(null)
   // "this page is all but empty of text: boxes" is said once per opened document
   const areaNoticeShown = useRef(false)
 
@@ -140,15 +165,24 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     catalog.dropRuns()
   }, [toolActive, catalog])
   useEffect(() => {
-    if (editing) return
-    setMarkupSheet(null)
-    setNoteDraft(null)
-    setEditingItem(null)
+    if (!editing) {
+      setStrip(null)
+      setNoteDraft(null)
+      setEditingItem(null)
+      return
+    }
+    const pending = pendingEditThread.current
+    pendingEditThread.current = null
+    if (pending) setThread(pending)
   }, [editing])
+  // the strip belongs to the no-tool and highlighter states only
+  useEffect(() => {
+    if (activeTool !== null && activeTool !== 'highlighter') setStrip(null)
+  }, [activeTool])
   // a reloaded document (after a save) has new annotations and object numbers
   useEffect(() => {
     setDragged(null)
-    setMarkupSheet(null)
+    setStrip(null)
     setThread(null)
   }, [model])
 
@@ -291,16 +325,61 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     [paintStroke],
   )
 
+  /** The memo linked to a markup (noteLink.ts), from the current edits and saved notes. */
+  const linkOf = useCallback(
+    (match: MarkupMatch): NoteLink | null => {
+      const pageIndex = markupPageOf(match)
+      const w = world()
+      const markups: MarkupMatch[] = [
+        ...w.edits.markups.filter((m) => m.pageIndex === pageIndex).map((m) => ({ pending: m })),
+        ...liveSavedMarkups(w, pageIndex).map((a) => ({ saved: a })),
+      ]
+      const roots = pageThreads(w.edits, pageIndex, catalog.saved(pageIndex)?.notes ?? [])
+      return findNoteLinks(markups, roots).find((l) => sameMarkup(l.markup, match)) ?? null
+    },
+    [world, catalog],
+  )
+
+  /** Open the strip beside a markup; false when its place on screen is unknown. */
+  const openStrip = useCallback((match: MarkupMatch, place: PlaceInStage): boolean => {
+    const anchor = place(boundsOf(match))
+    if (!anchor) return false
+    setStrip({ match, anchor })
+    return true
+  }, [])
+
   const onTap = useCallback(
-    (pageIndex: number, at: [number, number], slack: number, sparse: boolean) => {
+    (
+      pageIndex: number,
+      at: [number, number],
+      slack: number,
+      sparse: boolean,
+      place: PlaceInStage,
+    ) => {
       const hit = markupAt(world(), pageIndex, at[0], at[1], slack)
       if (hit) {
-        setMarkupSheet(hit)
+        openStrip(hit, place)
         return
       }
       if (sparse) showAreaNotice()
     },
-    [world, showAreaNotice],
+    [world, showAreaNotice, openStrip],
+  )
+
+  // no tool on: editing opens a markup's strip; viewing opens only a linked memo
+  const onQuietTap = useCallback(
+    (pageIndex: number, at: [number, number], slack: number, place: PlaceInStage): boolean => {
+      const hit = markupAt(world(), pageIndex, at[0], at[1], slack)
+      if (!hit) return false
+      if (editingRef.current) return openStrip(hit, place)
+      const link = linkOf(hit)
+      if (!link) return false
+      setText('')
+      setEditingItem(null)
+      setThread({ pageIndex, rootKey: link.note.key })
+      return true
+    },
+    [world, openStrip, linkOf],
   )
 
   // [Memo] places one note, then the tool paints again
@@ -440,42 +519,45 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
       : { type: slot.kind, color: slot.color, quads: dragged.stroke.quads }
   }
 
-  const markupColor = markupSheet ? markupColorOf(markupSheet) : null
-  const markupSheetNode = (
-    <Sheet
-      open={markupSheet !== null && editing}
-      title={markupSheet ? t(MARKUP_LABEL[markupTypeOf(markupSheet)]) : ''}
-      closeLabel={t('cancel')}
-      onClose={() => setMarkupSheet(null)}
-      testId="pdf-annot-markup-sheet"
-    >
-      <div className="m-pdf-annot-sheet">
-        <div className="m-pdf-annot-swatches" role="group" aria-label={t('pdfAnnotMarkupTitle')}>
-          <Swatches
-            current={markupColor}
-            label={(n) => t('pdfAnnotColor', { n })}
-            onPick={(color) => {
-              const target = markupSheet
-              setMarkupSheet(null)
-              if (!target || (markupColor && sameColor(markupColor, color))) return
-              void paint(color, [target], [])
-            }}
-          />
-        </div>
-        <Button
-          type="button"
-          variant="danger"
-          data-testid="pdf-annot-sheet-delete"
-          onClick={() => {
-            const target = markupSheet
-            setMarkupSheet(null)
-            if (target) dispatch(deleteMarkupOps(target))
-          }}
-        >
-          {t('pdfAnnotRemove')}
-        </Button>
-      </div>
-    </Sheet>
+  const stripLink = strip ? linkOf(strip.match) : null
+  const stripAuthor =
+    strip && 'saved' in strip.match
+      ? (catalog.authors(strip.match.saved.pageIndex)?.get(strip.match.saved.objNum) ?? null)
+      : null
+  const stripNode = strip && editing && (
+    <MarkupStrip
+      t={t}
+      anchor={strip.anchor}
+      color={markupColorOf(strip.match)}
+      author={stripAuthor}
+      linked={stripLink !== null}
+      onClose={() => setStrip(null)}
+      onPick={(color) => {
+        const target = strip.match
+        setStrip(null)
+        if (sameColor(markupColorOf(target), color)) return
+        void paint(color, [target], [])
+      }}
+      onMemo={() => {
+        const target = strip.match
+        setStrip(null)
+        const pageIndex = markupPageOf(target)
+        if (stripLink) {
+          onOpenThread(pageIndex, stripLink.note.key)
+          return
+        }
+        // a memo beside the markup's last line, linked to it (the markup is already there)
+        const last = lastLineQuad(quadsOf(target))
+        if (!last) return
+        setText('')
+        setNoteDraft({ pageIndex, at: noteAnchorFor(last, ctx.pageGeom(pageIndex)) })
+      }}
+      onDelete={() => {
+        const target = strip.match
+        setStrip(null)
+        dispatch(stripLink ? linkedDeleteOps(stripLink) : deleteMarkupOps(target))
+      }}
+    />
   )
 
   const authorField = (
@@ -575,6 +657,23 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
             </li>
           ))}
         </ul>
+        {!editing && ctx.canEdit && (
+          <div className="m-pdf-annot-actions">
+            <Button
+              type="button"
+              variant="secondary"
+              icon={<IconAnnotEdit size={iconPx('m')} />}
+              data-testid="pdf-annot-thread-edit"
+              onClick={() => {
+                // editing turns on a render later; the memo stays open and opens again then
+                pendingEditThread.current = thread
+                ctx.enterEdit()
+              }}
+            >
+              {t('pdfAnnotEditMemo')}
+            </Button>
+          </div>
+        )}
         {editing && (
           <div className="m-pdf-annot-composer">
             {editingItem === null && authorField}
@@ -644,7 +743,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     stageExtras: (
       <>
         {bar}
-        {markupSheetNode}
+        {stripNode}
         {noteSheetNode}
         {threadSheetNode}
       </>
@@ -663,6 +762,8 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
         onPaintMove={onPaintMove}
         onPaintEnd={onPaintEnd}
         onTap={onTap}
+        listenTaps={activeTool === null}
+        onQuietTap={onQuietTap}
         onNoteAt={onNoteAt}
         onOpenThread={onOpenThread}
         openNoteLabel={t('pdfAnnotOpenNote')}

@@ -28,4 +28,8 @@ export const cs = {
   pdfAnnotAreaNotice: 'Tato stránka nemá text, tažením se proto zvýrazní obdélník.',
   pdfAnnotAreaKindNotice: 'Místa bez textu se zvýrazní.',
   pdfAnnotCloseBar: 'Zavřít',
+  pdfAnnotStripLabel: 'Upravit označení',
+  pdfAnnotStripAuthor: 'Označil(a) {name}',
+  pdfAnnotAddNote: 'Přidat poznámku',
+  pdfAnnotEditMemo: 'Upravit',
 } as const satisfies Record<keyof typeof zh, string>

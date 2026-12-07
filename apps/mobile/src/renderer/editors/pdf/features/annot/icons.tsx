@@ -54,3 +54,21 @@ export function IconAnnotClose(props: IconProps) {
     </SvgIcon>
   )
 }
+
+export function IconAnnotDelete(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M4 7h16M10 4h4M6 7l1 13h10l1-13" />
+      <path d="M10 11v5M14 11v5" />
+    </SvgIcon>
+  )
+}
+
+export function IconAnnotEdit(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M4 20l1-4L16 5l3 3L8 19z" />
+      <path d="M14 7l3 3" />
+    </SvgIcon>
+  )
+}

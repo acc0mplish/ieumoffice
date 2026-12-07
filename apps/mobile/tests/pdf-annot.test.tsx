@@ -6,10 +6,10 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
-import { act, Fragment } from 'react'
+import { act, Fragment, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PDFDocument, StandardFonts } from 'pdf-lib'
+import { PDFDocument, PDFName, StandardFonts } from 'pdf-lib'
 import type { MobileClient, MobileDocSession } from '@genoffice/mobile-bridge/transport'
 import { loadSavedAnnots } from '../../pdf/src/renderer/annotation-catalog'
 import { buildNoteThreads } from '../../pdf/src/renderer/note-threads'
@@ -41,6 +41,7 @@ import {
 import type { PdfOpenedDocument } from '../src/renderer/editors/pdf/view/model'
 import { openPdfModel } from '../src/renderer/editors/pdf/view/openPdf'
 import { pcUnlockProbe } from '../src/renderer/editors/pdf/view/pcEngineHooks'
+import { noteAnchorFor } from '../src/renderer/editors/pdf/features/annot/noteLink'
 import { swallowPressClick } from '../src/renderer/editors/pdf/features/annot/pressClickGuard'
 import { closestPaletteColor } from '../src/renderer/editors/pdf/features/annot/penSlots'
 import {
@@ -779,7 +780,7 @@ describe('annot feature in the frame', () => {
     await settle(() => previews(host).length === 0)
     await settle(() => q(host, 'pdf-annot-pending-markup') !== null)
     // no strip or sheet after painting, and the tool stays on
-    expect(q(document, 'pdf-annot-markup-sheet')).toBeNull()
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
     expect(q(host, 'pdf-annot-surface-0')).not.toBeNull()
     expect(q(host, 'pdf-annot-bar')).not.toBeNull()
   })
@@ -1063,7 +1064,7 @@ describe('annot feature in the frame', () => {
     expect(edit.services.getEdits().markups).toEqual([])
   })
 
-  it('taps a saved highlight to recolor it (new + delete old) or delete it', async () => {
+  it('taps a saved highlight to recolor it (new + delete old) or delete it from its strip', async () => {
     const { doc, edit } = await startSavedDoc([
       { op: 'addMarkup', markup: { pageIndex: 0, type: 'highlight', color: YELLOW, quads: QUADS } },
     ])
@@ -1075,7 +1076,7 @@ describe('annot feature in the frame', () => {
     }
     await settle(() => {
       tap()
-      return q(document, 'pdf-annot-sheet-delete') !== null
+      return q(document, 'pdf-annot-strip-delete') !== null
     })
     act(() =>
       document
@@ -1094,9 +1095,9 @@ describe('annot feature in the frame', () => {
     act(() => void edit.store.undo())
     await settle(() => {
       tap()
-      return q(document, 'pdf-annot-sheet-delete') !== null
+      return q(document, 'pdf-annot-strip-delete') !== null
     })
-    act(() => q(document, 'pdf-annot-sheet-delete')!.click())
+    act(() => q(document, 'pdf-annot-strip-delete')!.click())
     await settle(() => edit.services.getEdits().annotDeletes.length === 1)
     expect(edit.services.getEdits().markups).toEqual([])
   })
@@ -1319,7 +1320,7 @@ describe('a press that opens a window leaves it open', () => {
   }
 
   for (const kind of ['touch', 'pen', 'mouse'] as const) {
-    it(`keeps the markup window open after the ${kind} tap that opened it`, async () => {
+    it(`keeps the markup strip open after the ${kind} tap that opened it`, async () => {
       const { doc, edit } = await startSavedDoc([
         {
           op: 'addMarkup',
@@ -1331,12 +1332,12 @@ describe('a press that opens a window leaves it open', () => {
       // the saved markups load on their own time: tap until one is found
       await settle(() => {
         press(surface, kind, 60 * scale, (500 - 405) * scale)
-        return q(document, 'pdf-annot-markup-sheet') !== null
+        return q(document, 'pdf-annot-strip') !== null
       })
       // the window still works: its buttons take their own presses
-      act(() => q(document, 'pdf-annot-sheet-delete')!.click())
+      act(() => q(document, 'pdf-annot-strip-delete')!.click())
       await settle(() => edit.services.getEdits().annotDeletes.length === 1)
-      expect(q(document, 'pdf-annot-markup-sheet')).toBeNull()
+      expect(q(document, 'pdf-annot-strip')).toBeNull()
     })
   }
 
@@ -1375,5 +1376,374 @@ describe('a press that opens a window leaves it open', () => {
     fire(pin, 'click', 'touch', 10, 10)
     expect(q(document, 'pdf-annot-thread-sheet')).not.toBeNull()
     expect(q(document, `pdf-annot-comment-${key}`)).not.toBeNull()
+  })
+})
+
+// ── the edit strip of a tapped markup (3.3) and memos while viewing (3.5) ─────
+
+describe('tapping a markup: the edit strip and the read-only memo', () => {
+  type Kind = 'touch' | 'pen' | 'mouse'
+
+  function fire(target: Element, type: string, kind: Kind, x: number, y: number) {
+    const e = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+      detail: type === 'click' ? 1 : 0,
+    })
+    Object.defineProperty(e, 'pointerType', { value: kind })
+    Object.defineProperty(e, 'pointerId', { value: 21 })
+    act(() => {
+      target.dispatchEvent(e)
+    })
+  }
+
+  const pageOf = (host: HTMLElement) => host.querySelector<HTMLElement>('.m-pdf-page')!
+  const scaleOf = (host: HTMLElement) => parseFloat(pageOf(host).style.width) / 400
+
+  /**
+   * A whole press on page 0 at a PDF point (the page box sits at 0,0 in jsdom), in the
+   * order a device sends it; the trailing click lands on a sheet backdrop if one opened.
+   */
+  function tapPage(host: HTMLElement, at: readonly [number, number], kind: Kind = 'touch') {
+    const scale = scaleOf(host)
+    const x = at[0] * scale
+    const y = (500 - at[1]) * scale
+    const target =
+      q(host, 'pdf-annot-surface-0') ?? pageOf(host).querySelector('.m-pdf-annot-layer')!
+    fire(target, 'pointerdown', kind, x, y)
+    fire(target, 'pointerup', kind, x, y)
+    fire(document.querySelector('.mobile-sheet-backdrop') ?? target, 'click', kind, x, y)
+  }
+
+  const ON_QUADS: readonly [number, number] = [60, 405]
+
+  /** Taps the markup until its strip opens (the saved markups load on their own time). */
+  async function openStrip(host: HTMLElement, kind: Kind = 'touch') {
+    await settle(() => {
+      if (q(document, 'pdf-annot-strip')) return true
+      tapPage(host, ON_QUADS, kind)
+      return q(document, 'pdf-annot-strip') !== null
+    })
+    return q(document, 'pdf-annot-strip')!
+  }
+
+  /** The Workspace with a working [Edit]: the frame switches the mode as the app does. */
+  function mountSwitchable(
+    doc: PdfEditDocument,
+    options: { mode?: 'view' | 'edit'; canEdit?: boolean } = {},
+  ) {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    roots.push({ root, host })
+    const Workspace = doc.Workspace
+    const canEdit = options.canEdit ?? true
+    const entered: number[] = []
+    function Frame() {
+      const [mode, setMode] = useState<'view' | 'edit'>(options.mode ?? 'edit')
+      return (
+        <BackStackProvider>
+          <MobileLocaleProvider lang="ko">
+            <Workspace
+              frame={{
+                docTitle: 'sample.pdf',
+                docFormat: 'pdf' as const,
+                saveState: 'saved' as const,
+                mode,
+                canEdit,
+                aiEnabled: false,
+                noticeBanner: null,
+                onBack: () => {},
+                onEnterEdit: () => {
+                  entered.push(1)
+                  setMode('edit')
+                },
+                onDone: () => setMode('view'),
+                onExitEdit: () => setMode('view'),
+                onSave: () => {},
+                onSaveAs: () => {},
+                onShare: () => {},
+                onOpenBackups: () => {},
+                aiPanelContent: null,
+              }}
+              mode={mode}
+              canEdit={canEdit}
+              lang="ko"
+              theme="dark"
+            />
+          </MobileLocaleProvider>
+        </BackStackProvider>
+      )
+    }
+    act(() => root.render(<Frame />))
+    return { host, entered }
+  }
+
+  const highlightOp = (extra: Record<string, unknown> = {}) => ({
+    op: 'addMarkup' as const,
+    markup: { pageIndex: 0, type: 'highlight' as const, color: YELLOW, quads: QUADS, ...extra },
+  })
+
+  /** The memo linked to QUADS' line (noteLink.noteAnchorFor on a 400 pt wide page). */
+  const linkedNote = (id: string) =>
+    newNoteOp({
+      id,
+      pageIndex: 0,
+      at: noteAnchorFor(QUADS[0]!, { pw: 400 }),
+      contents: 'Linked',
+      author: 'Lee',
+      now: 5,
+    })
+
+  it('opens a strip beside a pending markup with no tool on, not a sheet, and it stays open', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    edit.services.dispatch([highlightOp()])
+    const { host } = mountSwitchable(doc)
+    expect(q(host, 'pdf-annot-surface-0')).toBeNull()
+    const strip = await openStrip(host)
+    // after the press's own trailing click it is still there
+    expect(q(document, 'pdf-annot-strip')).toBe(strip)
+    expect(strip.parentElement).toBe(q(host, 'pdf-stage'))
+    expect(document.querySelector('.mobile-sheet')).toBeNull()
+    expect(strip.querySelectorAll('.ds-swatch')).toHaveLength(8)
+    expect(q(strip, 'pdf-annot-strip-memo')!.getAttribute('aria-label')).toBe('메모 달기')
+    expect(q(strip, 'pdf-annot-strip-delete')).not.toBeNull()
+    // a pending markup has no author in the file
+    expect(q(strip, 'pdf-annot-strip-author')).toBeNull()
+
+    act(() => q(strip, 'pdf-annot-strip-color-1')!.click())
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
+    await settle(() => sameRgb(edit.services.getEdits().markups[0]!.color, GREEN))
+    expect(edit.services.getEdits().markups).toHaveLength(1)
+    expect(edit.services.getEdits().annotDeletes).toEqual([])
+  })
+
+  const sameRgb = (a: readonly number[], b: readonly number[]) =>
+    a.every((v, i) => Math.abs(v - b[i]!) < 1e-6)
+
+  it('with the highlighter on, recolors a saved markup keeping its /Subj and closes', async () => {
+    const { doc, edit } = await startSavedDoc([highlightOp({ subject: 'Key' })])
+    const { host } = mountSwitchable(doc)
+    act(() => q(host, 'pdf-tool-highlighter')!.click())
+    await settle(() => q(host, 'pdf-annot-surface-0')?.dataset.runs === 'ready')
+    const strip = await openStrip(host, 'mouse')
+    act(() => q(strip, 'pdf-annot-strip-color-1')!.click())
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
+    await settle(() => edit.services.getEdits().markups.length === 1)
+    const edits = edit.services.getEdits()
+    expect(edits.annotDeletes).toHaveLength(1)
+    expect(edits.markups[0]).toMatchObject({ type: 'highlight', color: GREEN, subject: 'Key' })
+  })
+
+  it('deletes a markup with its linked memo and the memo replies', async () => {
+    const { doc, edit } = await startSavedDoc([highlightOp(), linkedNote('n1')])
+    const { notes, markups } = await loadSavedAnnots(edit.getModel().proxy, 0)
+    const root = pageThreads(edit.services.getEdits(), 0, notes)[0]!
+    edit.services.dispatch([
+      replyOp({ pageIndex: 0, root, contents: 'Reply', author: 'Kim', now: 6 }),
+    ])
+    const { host } = mountSwitchable(doc)
+    const strip = await openStrip(host)
+    const memo = q(strip, 'pdf-annot-strip-memo')!
+    expect(memo.dataset.linked).toBe('true')
+    expect(memo.getAttribute('aria-label')).toBe('메모 열기')
+    act(() => q(strip, 'pdf-annot-strip-delete')!.click())
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
+    const edits = edit.services.getEdits()
+    expect(edits.drawings).toEqual([])
+    expect(edits.annotDeletes.map((d) => d.annot.objNum).sort()).toEqual(
+      [markups[0]!.objNum, notes[0]!.objNum].sort(),
+    )
+  })
+
+  it('[Open memo] opens the linked thread; [Add memo] places a memo beside the last line', async () => {
+    const { doc, edit } = await startSavedDoc([highlightOp(), linkedNote('n1')])
+    const { notes } = await loadSavedAnnots(edit.getModel().proxy, 0)
+    const { host } = mountSwitchable(doc)
+    const first = await openStrip(host)
+    act(() => q(first, 'pdf-annot-strip-memo')!.click())
+    expect(q(document, `pdf-annot-comment-S${notes[0]!.objNum}`)).not.toBeNull()
+    for (const { root, host: h } of roots.splice(0)) {
+      act(() => root.unmount())
+      h.remove()
+    }
+
+    // an underline gets a plain memo beside its last line
+    const second = await startDoc(await textPdf(['Hello world']))
+    second.edit.services.dispatch([
+      { op: 'addMarkup', markup: { pageIndex: 0, type: 'underline', color: GREEN, quads: QUADS } },
+    ])
+    const other = mountSwitchable(second.doc)
+    const strip = await openStrip(other.host)
+    act(() => q(strip, 'pdf-annot-strip-memo')!.click())
+    const text = q<HTMLTextAreaElement>(document, 'pdf-annot-note-text')!
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        text,
+        'Why',
+      )
+      text.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    act(() => q(document, 'pdf-annot-note-add')!.click())
+    const edits = second.edit.services.getEdits()
+    // the markup stays as it was: no light highlight is added under the memo
+    expect(edits.markups).toHaveLength(1)
+    expect(edits.drawings).toHaveLength(1)
+    expect(edits.drawings[0]!.input).toMatchObject({
+      kind: 'note',
+      contents: 'Why',
+      at: noteAnchorFor(QUADS[0]!, { pw: 400 }),
+    })
+  })
+
+  it('shows who marked a saved markup when the file names them, and nothing otherwise', async () => {
+    const started = await startDoc(await textPdf(['Hello world']))
+    started.edit.services.setRequestExtras({ annotationAuthor: 'Park' })
+    started.edit.services.dispatch([highlightOp()])
+    expect(await started.edit.services.saveNow()).toBe(true)
+    const { host } = mountSwitchable(started.doc)
+    const strip = await openStrip(host)
+    await settle(() => q(strip, 'pdf-annot-strip-author') !== null)
+    expect(q(strip, 'pdf-annot-strip-author')!.textContent).toBe('Park 님이 단 표시')
+
+    // another app's highlight without /T
+    const bytes = await textPdf(['Hello world'])
+    const pdf = await PDFDocument.load(bytes)
+    const page = pdf.getPage(0)
+    const annot = pdf.context.register(
+      pdf.context.obj({
+        Type: 'Annot',
+        Subtype: 'Highlight',
+        Rect: [40, 398, 120, 414],
+        QuadPoints: QUADS[0]!,
+        C: [1, 1, 0],
+      }),
+    )
+    page.node.set(PDFName.of('Annots'), pdf.context.obj([annot]))
+    const plain = await startDoc(await pdf.save({ useObjectStreams: false }))
+    for (const { root, host: h } of roots.splice(0)) {
+      act(() => root.unmount())
+      h.remove()
+    }
+    const other = mountSwitchable(plain.doc)
+    const bare = await openStrip(other.host)
+    await wait(30)
+    expect(q(bare, 'pdf-annot-strip-author')).toBeNull()
+    // another app's markup can still be recolored and deleted
+    act(() => q(bare, 'pdf-annot-strip-delete')!.click())
+    expect(plain.edit.services.getEdits().annotDeletes).toHaveLength(1)
+  })
+
+  const wait = (ms: number) => act(async () => new Promise((r) => setTimeout(r, ms)))
+
+  it('closes on a press outside, a scroll of the pages, and Back', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    edit.services.dispatch([highlightOp()])
+    const { host } = mountSwitchable(doc)
+
+    const strip = await openStrip(host)
+    fire(q(strip, 'pdf-annot-strip-color-3')!, 'pointerdown', 'touch', 1, 1)
+    expect(q(document, 'pdf-annot-strip')).not.toBeNull() // its own buttons keep it
+    fire(document.body, 'pointerdown', 'touch', 5, 5)
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
+
+    await openStrip(host)
+    act(() => {
+      q(host, 'pdf-scroll')!.dispatchEvent(new Event('scroll'))
+    })
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
+
+    await openStrip(host)
+    // the back stack adds the strip's entry once the earlier closes' backs arrived
+    await wait(100)
+    expect(q(document, 'pdf-annot-strip')).not.toBeNull()
+    act(() => window.history.back())
+    await settle(() => q(document, 'pdf-annot-strip') === null)
+    expect(edit.services.getEdits().markups).toHaveLength(1)
+  })
+
+  for (const tool of ['pen', 'textbox', 'sign'] as const) {
+    it(`opens no strip while the ${tool} tool is on`, async () => {
+      const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+      edit.services.dispatch([highlightOp()])
+      const { host } = mountSwitchable(doc)
+      act(() => q(host, `pdf-tool-${tool}`)!.click())
+      for (let i = 0; i < 5; i++) {
+        tapPage(host, ON_QUADS)
+        await wait(10)
+      }
+      expect(q(document, 'pdf-annot-strip')).toBeNull()
+    })
+  }
+
+  it('keeps the pages still while a strip or a read-only memo opens and closes (I1)', async () => {
+    const { doc } = await startSavedDoc([highlightOp(), linkedNote('n1')])
+    const { host } = mountSwitchable(doc)
+    const above = () => stageItemsAbovePages(host).map((i) => i.testId ?? i.className)
+    const baseline = above()
+    const spy = spyScrollTop(host)
+    await openStrip(host)
+    expect(above()).toEqual(baseline)
+    fire(document.body, 'pointerdown', 'touch', 5, 5)
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
+    expect(above()).toEqual(baseline)
+    expect(spy.writes).toEqual([])
+  })
+
+  it('viewing: a pin shows the memo read-only with [Edit], which enters edit and opens it to change', async () => {
+    const { doc, edit } = await startSavedDoc([linkedNote('n1')])
+    const { notes } = await loadSavedAnnots(edit.getModel().proxy, 0)
+    const key = `S${notes[0]!.objNum}`
+    const { host, entered } = mountSwitchable(doc, { mode: 'view' })
+    const above = () => stageItemsAbovePages(host).map((i) => i.testId ?? i.className)
+    const baseline = above()
+    const spy = spyScrollTop(host)
+    await settle(() => q(host, `pdf-annot-pin-${key}`) !== null)
+    const pin = q(host, `pdf-annot-pin-${key}`)!
+    fire(pin, 'pointerdown', 'touch', 1, 1)
+    fire(pin, 'pointerup', 'touch', 1, 1)
+    fire(pin, 'click', 'touch', 1, 1)
+    expect(q(document, `pdf-annot-comment-${key}`)!.textContent).toContain('Lee')
+    expect(q(document, `pdf-annot-comment-${key}`)!.textContent).toContain('Linked')
+    expect(q(document, 'pdf-annot-thread-text')).toBeNull()
+    expect(q(document, `pdf-annot-edit-${key}`)).toBeNull()
+    expect(above()).toEqual(baseline)
+    expect(spy.writes).toEqual([])
+
+    act(() => q(document, 'pdf-annot-thread-edit')!.click())
+    expect(entered).toHaveLength(1)
+    await settle(() => q(document, 'pdf-annot-thread-text') !== null)
+    expect(q(document, `pdf-annot-edit-${key}`)).not.toBeNull()
+    expect(q(document, 'pdf-annot-thread-edit')).toBeNull()
+  })
+
+  it('viewing: a markup with a linked memo shows the memo; [Edit] is missing on a read-only document', async () => {
+    const { doc } = await startSavedDoc([highlightOp(), linkedNote('n1')])
+    const { host } = mountSwitchable(doc, { mode: 'view', canEdit: false })
+    await settle(() => {
+      if (q(document, 'pdf-annot-thread-sheet')) return true
+      tapPage(host, ON_QUADS)
+      return q(document, 'pdf-annot-thread-sheet') !== null
+    })
+    expect(q(document, 'pdf-annot-thread-sheet')!.textContent).toContain('Linked')
+    expect(q(document, 'pdf-annot-thread-edit')).toBeNull()
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
+  })
+
+  it('viewing: a tap on a markup without a memo is an ordinary tap', async () => {
+    const { doc } = await startSavedDoc([highlightOp()])
+    const { host } = mountSwitchable(doc, { mode: 'view' })
+    // the saved markup is loaded before the taps
+    await settle(() => q(host, 'pdf-annot-layer-0') !== null)
+    await wait(50)
+    const clicks = vi.fn()
+    pageOf(host).addEventListener('click', clicks)
+    for (let i = 0; i < 3; i++) tapPage(host, ON_QUADS)
+    expect(clicks).toHaveBeenCalledTimes(3) // not swallowed
+    expect(q(document, 'pdf-annot-strip')).toBeNull()
+    expect(q(document, 'pdf-annot-thread-sheet')).toBeNull()
+    expect(document.querySelector('.mobile-sheet')).toBeNull()
   })
 })

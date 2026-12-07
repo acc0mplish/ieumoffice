@@ -28,4 +28,8 @@ export const ko = {
   pdfAnnotAreaNotice: '글자가 없는 쪽이라 네모로 칠해요',
   pdfAnnotAreaKindNotice: '글자 없는 곳은 형광펜으로 칠해요',
   pdfAnnotCloseBar: '닫기',
+  pdfAnnotStripLabel: '표시 고치기',
+  pdfAnnotStripAuthor: '{name} 님이 단 표시',
+  pdfAnnotAddNote: '메모 달기',
+  pdfAnnotEditMemo: '고치기',
 } as const satisfies Record<keyof typeof zh, string>

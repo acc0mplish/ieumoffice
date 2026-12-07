@@ -28,4 +28,8 @@ export const tr = {
   pdfAnnotAreaNotice: 'Bu sayfada metin yok, bu yüzden sürükleme bir dikdörtgen boyar.',
   pdfAnnotAreaKindNotice: 'Metin olmayan yerler vurgulanır.',
   pdfAnnotCloseBar: 'Kapat',
+  pdfAnnotStripLabel: 'İşareti düzenle',
+  pdfAnnotStripAuthor: '{name} tarafından işaretlendi',
+  pdfAnnotAddNote: 'Not ekle',
+  pdfAnnotEditMemo: 'Düzenle',
 } as const satisfies Record<keyof typeof zh, string>
