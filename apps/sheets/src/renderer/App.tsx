@@ -691,6 +691,7 @@ import { shiftPinnedCells } from './formula-closure'
 import { getLang, t, aiLangDirective } from './i18n/locale'
 import { planStillMatches } from './lazy-plan'
 import { lastSurvivingScreenLine, netAxisDelta, screenToFile } from './view-transform'
+import { loadSheetViewMemory, saveSheetViewMemory } from './view-memory'
 import { selectionFormatEquals, toSelectionFormat, type SelectionFormat } from './selection-format'
 import { ExcelShell, type SelectedShapeRibbon } from './ExcelShell'
 import { DocumentPasswordDialog, documentPasswordText } from '@genoffice/ui'
@@ -1185,6 +1186,35 @@ export function App({
     viewRow: number
     viewColumn: number
   } | null>(null)
+  /// Remembers where the user is in this file (app storage, not the file), so
+  /// the next open of the same unchanged file lands there (view-memory.ts).
+  const rememberViewRef = useRef(() => {})
+  const viewMemoryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  rememberViewRef.current = () => {
+    if (viewMemoryTimerRef.current) clearTimeout(viewMemoryTimerRef.current)
+    viewMemoryTimerRef.current = null
+    const state = lazyWorkbookRef.current
+    const workbook = univerRef.current?.univerAPI.getActiveWorkbook()
+    const sheet = workbook?.getActiveSheet()
+    if (!state?.file.path || !workbook || !sheet) return
+    const range = (() => {
+      try {
+        return workbook.getActiveRange()
+      } catch {
+        return null
+      }
+    })()
+    const row = range?.getRow() ?? 0
+    const column = range?.getColumn() ?? 0
+    const anchor = getScrollAnchor(workbook, sheet)
+    saveSheetViewMemory(state.file.path, state.file.sha256, {
+      sheetId: sheet.getSheetId(),
+      row,
+      column,
+      viewRow: anchor?.row ?? row,
+      viewColumn: anchor?.column ?? column,
+    })
+  }
   /// Set by a save's reopen: the next session-id change continues the same
   /// AI conversation instead of rehydrating it (which would show the live
   /// turn a second time under "Earlier conversation").
@@ -4366,8 +4396,13 @@ export function App({
         refreshSelectionFormatRef.current()
         // A grid click ends any floating-visual selection.
         clearVisualSelection()
+        if (viewMemoryTimerRef.current) clearTimeout(viewMemoryTimerRef.current)
+        viewMemoryTimerRef.current = setTimeout(() => rememberViewRef.current(), 400)
       },
     )
+    // the scroll alone (wheel, scrollbar) is caught when the tab or window goes
+    const rememberOnHide = () => rememberViewRef.current()
+    window.addEventListener('pagehide', rememberOnHide)
     // Style edits (ribbon, dialog, undo/redo, AI apply) all land as these
     // mutations; re-reading the selection keeps the ribbon echo current.
     const formatEchoDisposable = runtime.univerAPI.addEvent(
@@ -4499,6 +4534,8 @@ export function App({
       structuralDisposable.dispose()
       saveEditGateDisposable.dispose()
       selectionDisposable.dispose()
+      window.removeEventListener('pagehide', rememberOnHide)
+      if (viewMemoryTimerRef.current) clearTimeout(viewMemoryTimerRef.current)
       formatEchoDisposable.dispose()
       clickDisposable.dispose()
       if (contentTimer) clearTimeout(contentTimer)
@@ -5625,6 +5662,9 @@ export function App({
     // Values verified against the previous workbook mean nothing for this one.
     clearVerifiedFormulaValues()
     const previous = lazyWorkbookRef.current
+    // the workbook being left keeps where the user was; a save's reopen carries it itself
+    if (previous && !opts?.continueChat) rememberViewRef.current()
+    else if (viewMemoryTimerRef.current) clearTimeout(viewMemoryTimerRef.current)
     if (previous) {
       clearLazyState(previous)
       void window.desktopApi.closeWorkbook(previous.file.sessionId).catch(() => undefined)
@@ -5892,11 +5932,17 @@ export function App({
           shapeEditRef,
           chartClickFilterControllerRef.current ?? undefined,
         )
-        // A post-save reinstall lands back where the user was; anything else
-        // (fresh opens) starts at the first sheet's origin. Falls back to the
-        // origin when the stashed sheet no longer exists.
-        const restore = viewRestoreRef.current
+        // A post-save reinstall lands back where the user was, and so does a
+        // fresh open of an unchanged file it remembers; anything else starts at
+        // the opening sheet's origin. Falls back to the origin when the stashed
+        // sheet no longer exists.
+        // A fresh open of a file the user left unchanged goes back to the cell
+        // they were on last time (view-memory.ts); a save's reopen records the
+        // spot under the saved file's new hash.
+        const afterSave = viewRestoreRef.current
         viewRestoreRef.current = null
+        if (afterSave) saveSheetViewMemory(state.file.path, state.file.sha256, afterSave)
+        const restore = afterSave ?? loadSheetViewMemory(state.file.path, state.file.sha256)
         const restoredSheet = restore ? workbook.getSheetBySheetId(restore.sheetId) : null
         try {
           if (restore && restoredSheet) {
