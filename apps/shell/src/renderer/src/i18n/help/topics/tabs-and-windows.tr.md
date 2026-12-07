@@ -50,6 +50,7 @@ En soldaki Giriş sekmesi kapatılamaz; herhangi bir düzenleyiciden dönmek iç
 
 - Sürüklenen sekme, üzerine bıraktığınız bölmeye gider; öbür bölme bir an önce görüntülediğiniz belgeyi korur.
 - Açık tek belge oysa aynı belge her iki bölmeye bir kopya olarak yerleşir, böylece başını ve sonunu birlikte görebilirsiniz. Hiç kaydedilmemiş yeni bir belge de aynı biçimde bölünür.
+- **Hangul belgeleri** bir kopya açmak yerine kendi düzenleyicilerinin içinde bölünür. İki bölme aynı belgeyi gösterir; bu yüzden bir bölmede kesip ötekine yapıştırmak iki bölmeyi de hemen değiştirir. Bu, Hangul düzenleyicisindeki **Görünüm ▸ Pencereyi Böl** ile aynıdır.
 - Bölmeler arasındaki **ayırıcıyı** sürükleyerek paylarını değiştirin, eşit bölme için çift tıklayın ya da bir uca kadar iterek o bölmeyi kapatın; belge sekme olarak açık kalır.
 
 ## Odağı izleyen tek AI penceresi
@@ -60,7 +61,7 @@ En soldaki Giriş sekmesi kapatılamaz; herhangi bir düzenleyiciden dönmek iç
 - Normal kapanıştan sonra uygulamayı dosyasız başlatmak, son bölünmüş belge çiftini tam bırakıldığı gibi geri getirir; bir dosyayla başlatmak yalnızca o dosyayı açar. Ani kapanıştan sonra önceki sekmeler aşağıda anlatıldığı gibi geri gelir.
 - Giriş, yardım ve sunum (önizleme) sekmeleri bir bölmeye giremez; bunlardan biri açıkken bölmeler o an gizlenir ve bir belge sekmesine döndüğünüzde geri gelir.
 
-Üç ya da daha çok bölme, ayrılmış bir pencerenin içinde bölme ve iki kopyayı canlı eşitlemede tutma sonraya bırakıldı.
+Üç veya daha fazla bölme, ayrılmış bir pencerenin içinde bölme ve Hangul dışındaki belgelerin kopyaları arasında canlı eşitleme daha sonraya bırakıldı.
 
 ## Uygulama ya da bilgisayar aniden kapandığında
 
