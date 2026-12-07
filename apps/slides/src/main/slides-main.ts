@@ -1302,6 +1302,18 @@ function adoptEmbeddedFonts(opened: OpenedPptx): void {
   }
 }
 
+/** A new view that opens on another view's deck instead of a blank one: target wc id → source wc id. */
+const sessionShares = new Map<number, number>()
+
+/**
+ * Makes the view `targetWcId` open on the deck shown in `sourceWcId` when it asks for its first
+ * deck: the shell's split of an untitled deck (decision 0228). A saved deck needs nothing, its
+ * second view finds the session by path.
+ */
+export function shareSlidesSession(sourceWcId: number, targetWcId: number): void {
+  if (sessions.has(sourceWcId)) sessionShares.set(targetWcId, sourceWcId)
+}
+
 async function openAndBuild(
   wc: WebContents,
   path: string,
@@ -2569,6 +2581,21 @@ export function registerSlidesIpc(): void {
   ipcMain.handle(
     'slides:new-blank',
     async (e, fitWidthPx: number, size?: unknown): Promise<OpenResult> => {
+      // the second pane of an untitled deck the shell split (decision 0228): the deck itself,
+      // not a new one, as a saved deck's second pane attaches by its path
+      const from = sessionShares.get(e.sender.id)
+      sessionShares.delete(e.sender.id)
+      const shared = from === undefined ? undefined : sessions.get(from)
+      if (shared) {
+        sessions.set(e.sender.id, shared)
+        scheduleHistoryNotify(shared)
+        return {
+          path: shared.path,
+          slides: buildAllRenderSlides(shared.opened, fitWidthPx),
+          size: { cx: shared.opened.deck.size.cx, cy: shared.opened.deck.size.cy },
+          defaultFont: deckDefaultFont(shared.opened),
+        }
+      }
       const opened = await openPptx(await createBlankPptx())
       // the renderer's saved default size; anything a .pptx cannot store keeps the template
       const side = (v: unknown): v is number =>

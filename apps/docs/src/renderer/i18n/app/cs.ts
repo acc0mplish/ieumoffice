@@ -239,8 +239,6 @@ export const cs = {
   appEncConfirmLabel: 'Potvrdit heslo',
   appEncMismatch: 'Hesla se neshodují',
   appRecentDocs: 'Poslední dokumenty',
-  appSplitPaneLabel: 'Rozdělené podokno (náhled jen pro čtení, posouvá se nezávisle)',
-  appRemoveSplit: 'Odebrat rozdělení',
   appExitReadMode: 'Ukončit režim čtení (Esc)',
   appExpandAiPanel: 'Rozbalit panel úprav AI',
   appAiRail: 'AI',

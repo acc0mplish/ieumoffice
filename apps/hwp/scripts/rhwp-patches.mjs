@@ -65,6 +65,12 @@
  *   block's letters, Enter and F3, and the format keys that act on the whole block)
  *   and the table-object keys (P/T/L/C/Ctrl+E) to the module, on the IME path too.
  *
+ * studio-split-window
+ *   창 나누기 (decision 0228): the View menu splits the editor into two panes of one document.
+ *   The studio's own view stays the edited one; studio-plugin/split-window.mjs adds a mirror pane
+ *   beside it and trades places with it on a press. The patch only registers the commands, puts
+ *   them into the View menu and opens the window function the app calls.
+ *
  * studio-hancom-cell-props-block
  *   The studio's 표/셀 속성 writes its cell tab into the cell the caret is in, even when
  *   it was opened on a cell block. Hangul writes it into every selected cell. The
@@ -275,6 +281,7 @@ import { HANCOM_KEYS_MODULE, studioCommandIds } from '../studio-plugin/hancom-ke
 import { NOTE_TEXT_MODULE } from '../studio-plugin/note-text.mjs'
 import { PC_FONTS_MODULE } from '../studio-plugin/pc-fonts.mjs'
 import { RULER_MARKS_MODULE } from '../studio-plugin/ruler-marks.mjs'
+import { SPLIT_WINDOW_MODULE } from '../studio-plugin/split-window.mjs'
 import { TEXTBOX_EDIT_MODULE } from '../studio-plugin/textbox-edit.mjs'
 import {
   INDEX_MARK_COMMAND,
@@ -316,6 +323,9 @@ export { TEXTBOX_EDIT_MODULE }
 
 /** Module specifier the studio-ruler-para-marks patch imports; build-studio.mjs aliases it. */
 export { RULER_MARKS_MODULE }
+
+/** Module specifier the studio-split-window patch imports; build-studio.mjs aliases it. */
+export { SPLIT_WINDOW_MODULE }
 
 /** Module specifier the studio-wheel-zoom patch imports; build-studio.mjs aliases it. */
 export const WHEEL_ZOOM_MODULE = '@ieum/wheel-zoom'
@@ -1124,6 +1134,28 @@ const PATCHES = {
           'installHancomMainKeys(window, () => inputHandler, dispatcher);\n' +
           '// the Hanja key on a word already typed (the input method only converts while composing)\n' +
           'installHanjaKey(window, () => inputHandler, dispatcher);',
+      },
+    ],
+  },
+  // 창 나누기 (docs/plans/live-split.md): the View menu's split commands and the window function
+  // the app calls when the shell splits this one document (studio-plugin/split-window.mjs). Both
+  // finds are the first lines of the studio-hancom-commands replacements, which run first.
+  'studio-split-window': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]main\.ts$/,
+    edits: [
+      {
+        find: "import { initI18n, t } from '@/i18n/index.ts';",
+        replace:
+          "import { initI18n, t } from '@/i18n/index.ts';\n" +
+          `import { installSplitWindowHost, installSplitWindowMenuItems, splitWindowCommands } from '${SPLIT_WINDOW_MODULE}';`,
+      },
+      {
+        find: 'registry.registerAll(toolCommands);',
+        replace:
+          'registry.registerAll(toolCommands);\n' +
+          'registry.registerAll(splitWindowCommands(getLocale()));\n' +
+          'installSplitWindowMenuItems(document, getLocale());\n' +
+          'installSplitWindowHost(window, dispatcher);',
       },
     ],
   },
@@ -3832,6 +3864,7 @@ export const STUDIO_PATCHES = /** @type {const} */ ([
   'studio-hancom-shortcuts',
   'studio-hancom-labels',
   'studio-hancom-commands',
+  'studio-split-window',
   'studio-hancom-equal-cells',
   'studio-hancom-chords',
   'studio-hancom-page-number',

@@ -243,8 +243,6 @@ export const ms = {
   appEncConfirmLabel: 'Sahkan kata laluan',
   appEncMismatch: 'Kata laluan tidak sepadan',
   appRecentDocs: 'Dokumen Terkini',
-  appSplitPaneLabel: 'Anak tetingkap terpisah (pratonton baca sahaja, tatal berasingan)',
-  appRemoveSplit: 'Buang Pemisahan',
   appExitReadMode: 'Keluar Mod Baca (Esc)',
   appExpandAiPanel: 'Kembangkan panel penyuntingan AI',
   appAiRail: 'AI',

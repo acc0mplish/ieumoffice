@@ -234,8 +234,6 @@ export const ar = {
   appEncConfirmLabel: 'تأكيد كلمة المرور',
   appEncMismatch: 'كلمتا المرور غير متطابقتين',
   appRecentDocs: 'المستندات الأخيرة',
-  appSplitPaneLabel: 'جزء مقسوم (معاينة للقراءة فقط، تمرير مستقل)',
-  appRemoveSplit: 'إزالة التقسيم',
   appExitReadMode: 'إنهاء وضع القراءة (Esc)',
   appExpandAiPanel: 'توسيع لوحة تحرير الذكاء الاصطناعي',
   appAiRail: 'AI',

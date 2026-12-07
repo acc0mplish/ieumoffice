@@ -245,8 +245,6 @@ export const it = {
   appEncConfirmLabel: 'Conferma password',
   appEncMismatch: 'Le password non corrispondono',
   appRecentDocs: 'Documenti recenti',
-  appSplitPaneLabel: 'Riquadro diviso (anteprima in sola lettura, scorrimento indipendente)',
-  appRemoveSplit: 'Rimuovi divisione',
   appExitReadMode: 'Esci dalla modalità lettura (Esc)',
   appExpandAiPanel: 'Espandi il pannello di modifica IA',
   appAiRail: 'IA',

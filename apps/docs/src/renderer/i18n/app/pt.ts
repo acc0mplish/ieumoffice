@@ -240,8 +240,6 @@ export const pt = {
   appEncConfirmLabel: 'Confirmar senha',
   appEncMismatch: 'As senhas não coincidem',
   appRecentDocs: 'Documentos recentes',
-  appSplitPaneLabel: 'Painel dividido (visualização somente leitura, rolagem independente)',
-  appRemoveSplit: 'Remover divisão',
   appExitReadMode: 'Sair do modo de leitura (Esc)',
   appExpandAiPanel: 'Expandir o painel de edição de IA',
   appAiRail: 'IA',

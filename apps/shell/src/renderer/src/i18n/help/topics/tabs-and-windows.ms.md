@@ -50,6 +50,7 @@ Tab Laman Utama, paling kiri, tidak boleh ditutup. Untuk kembali ke sana dari ma
 
 - Tab yang diseret masuk ke anak tetingkap tempat anda melepaskannya; anak tetingkap satu lagi mengekalkan dokumen yang baru anda lihat.
 - Jika hanya satu dokumen dibuka, salinan dokumen yang sama diletakkan dalam kedua-dua anak tetingkap, supaya permulaan dan penghujungnya dapat dilihat serentak. Dokumen baharu yang belum disimpan juga boleh dipecahkan.
+- **Dokumen Hangul, Word dan Markdown** dipecahkan di dalam editornya sendiri dan bukannya membuka salinan. Kedua-dua anak tetingkap memaparkan dokumen yang sama, jadi memotong dalam satu anak tetingkap dan menampal dalam yang lain terus mengubah kedua-duanya. Bagi slaid, kedua-dua anak tetingkap berkongsi satu persembahan, jadi suntingan dalam satu terus kelihatan dalam yang lain.
 - Seret **pembahagi** antara kedua-dua anak tetingkap untuk mengubah nisbahnya, klik dua kali untuk bahagi sama rata, atau tolak sehingga hujung untuk menutup anak tetingkap itu; dokumen kekal terbuka sebagai tab.
 
 ## Satu tetingkap AI yang mengikut fokus
@@ -60,7 +61,7 @@ Tab Laman Utama, paling kiri, tidak boleh ditutup. Untuk kembali ke sana dari ma
 - Selepas ditutup seperti biasa, **menjalankan semula aplikasi tanpa fail** mengembalikan pasangan dokumen terpecah terakhir tepat seperti sebelumnya; menjalankannya dengan fail hanya membuka fail itu. Selepas tertutup secara tiba-tiba, tab sebelumnya kembali seperti yang diterangkan di bawah.
 - Tab Utama, Bantuan dan Persembahan (pratonton) tidak boleh masuk ke anak tetingkap; semasa salah satunya dibuka, kedua-dua anak tetingkap tersembunyi seketika dan kembali apabila anda kembali ke tab dokumen.
 
-Tiga anak tetingkap atau lebih, pemecahan dalam tetingkap yang dipisahkan, dan penyegerakan langsung kedua-dua salinan ditangguhkan dahulu.
+Tiga anak tetingkap atau lebih, pemecahan di dalam tetingkap yang ditanggalkan, dan penyegerakan langsung antara salinan dokumen lain ditangguhkan untuk kemudian.
 
 ## Apabila aplikasi atau PC tertutup secara tiba-tiba
 

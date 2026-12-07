@@ -1,4 +1,3 @@
-import { scriptFontHtml } from './editor/script-fonts'
 import { DOC_CSS_COMMITTED_EVENT } from './editor/cjk-punct-shrink'
 import { justifyShrinkPluginKey } from './editor/justify-shrink'
 import {
@@ -28,6 +27,7 @@ import {
   useAutoSavePref,
   useAiSidebarEnabled,
   useSplitPaneFocusPing,
+  LiveSplit,
   templateDocumentOf,
   type TemplateDocument,
 } from '@genoffice/ui'
@@ -1048,8 +1048,10 @@ export function App() {
   const presentSeqRef = useRef(0)
   const [showGrid, setShowGrid] = useState(false)
   const [splitView, setSplitView] = useState(false)
+  /** 창 나누기 (decision 0228): stacked from the ribbon, as Word's Split; side by side from the shell */
+  const [splitOrientation, setSplitOrientation] = useState<'side' | 'stack'>('stack')
+  const editorAreaRef = useRef<HTMLDivElement>(null)
   const [showPagePreview, setShowPagePreview] = useState(false)
-  const [splitHtml, setSplitHtml] = useState('')
   const [showFind, setShowFind] = useState(false)
   const [imageDragOver, setImageDragOver] = useState(false)
   const [findFocusInput, setFindFocusInput] = useState(0)
@@ -2102,22 +2104,47 @@ export function App() {
     }
   }, [editor])
 
-  // Split pane: keep the read-only bottom copy in sync with the editor (debounced)
+  // 창 나누기 (docs/plans/live-split.md, decision 0228): one document in two panes. The editor's
+  // own scroll box stays the edited one; the other pane is a copy of it, kept up to date, that
+  // trades places with it when pressed, the caret going where the press was.
+  const liveSplitRef = useRef<LiveSplit | null>(null)
   useEffect(() => {
-    if (!splitView || !editor) return
-    const sync = () => setSplitHtml(scriptFontHtml(editor.getHTML()))
-    sync()
-    let timer = 0
-    const onUpdate = () => {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(sync, 300)
+    const area = editorAreaRef.current
+    const real = scrollContainerRef.current
+    if (!splitView || !doc || !editor || !area || !real) {
+      liveSplitRef.current?.close()
+      liveSplitRef.current = null
+      return
     }
-    editor.on('update', onUpdate)
-    return () => {
-      window.clearTimeout(timer)
-      editor.off('update', onUpdate)
+    const open = liveSplitRef.current
+    if (open?.isOpen) {
+      open.setOrientation(splitOrientation)
+      return
     }
-  }, [splitView, editor])
+    liveSplitRef.current = new LiveSplit({
+      area,
+      real,
+      orientation: splitOrientation,
+      placeCaret: (x, y) => {
+        const at = editor.view.posAtCoords({ left: x, top: y })
+        if (at)
+          editor.chain().focus(undefined, { scrollIntoView: false }).setTextSelection(at.pos).run()
+        else editor.commands.focus(undefined, { scrollIntoView: false })
+      },
+      onClosed: () => {
+        liveSplitRef.current = null
+        setSplitView(false)
+      },
+    })
+  }, [splitView, splitOrientation, doc, editor])
+  useEffect(() => () => liveSplitRef.current?.close(), [])
+  useEffect(() => {
+    const off = window.aiOfficeSplit?.onDocumentSplit?.((orientation) => {
+      setSplitOrientation(orientation)
+      setSplitView(true)
+    })
+    return () => off?.()
+  }, [])
 
   // Mixed-paper menu export: after the preview mounts and renders, the merge export resumes automatically
   const pendingMixedExportRef = useRef<PendingPdfExport | false>(false)
@@ -7287,7 +7314,10 @@ export function App() {
     onViewMode: setViewMode,
     onReadMode: setReadMode,
     onShowGrid: setShowGrid,
-    onSplitView: setSplitView,
+    onSplitView: (on: boolean) => {
+      if (on) setSplitOrientation('stack')
+      setSplitView(on)
+    },
     onPagePreview: () => setShowPagePreview(true),
   })
 
@@ -7704,7 +7734,7 @@ export function App() {
       ? { ...rulerBase, marginLeft: rulerBase.marginRight, marginRight: rulerBase.marginLeft }
       : rulerBase
   /** View ▸ Ruler: fixed bars around the document view (none in Multiple Pages) */
-  const rulersShown = Boolean(doc && showRuler && rulerSection && !multipage)
+  const rulersShown = Boolean(doc && showRuler && rulerSection && !multipage && !splitView)
   const docZoomStyle = {
     zoom: zoom / 100,
     '--page-w': canvasBox ? `${paperW}px` : undefined,
@@ -7924,7 +7954,10 @@ export function App() {
               />
             )}
             {doc && <PasteOptionsChip editor={editor} />}
-            <div className={rulersShown ? 'editor-area with-rulers' : 'editor-area'}>
+            <div
+              ref={editorAreaRef}
+              className={rulersShown ? 'editor-area with-rulers' : 'editor-area'}
+            >
               {rulersShown && rulerSection && (
                 <RulerBar
                   editor={editor}
@@ -8192,31 +8225,6 @@ export function App() {
                   <div className="start-screen start-booting">{t('appStartOpening')}</div>
                 )}
               </main>
-              {doc && splitView && (
-                <div className="split-pane">
-                  <div className="split-pane-bar">
-                    <span>{t('appSplitPaneLabel')}</span>
-                    <button
-                      className="split-pane-close"
-                      data-tip={t('appRemoveSplit')}
-                      aria-label={t('appRemoveSplit')}
-                      onClick={() => setSplitView(false)}
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div className="split-pane-scroll">
-                    <div className={docZoomClass.replace(' multipage', '')} style={docZoomStyle}>
-                      <div className="page-wrap">
-                        <div
-                          className="doc-page ProseMirror split-doc"
-                          dangerouslySetInnerHTML={{ __html: splitHtml }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
             {readMode && (
               <button className="read-exit" onClick={() => setReadMode(false)}>
