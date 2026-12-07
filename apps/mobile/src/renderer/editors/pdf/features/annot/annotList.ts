@@ -20,6 +20,7 @@ import {
   type MarkupMatch,
   type MarkupWorld,
 } from './markupOps'
+import { shownAuthor } from './authorName'
 import { findNoteLinks } from './noteLink'
 import { NOTE_DEFAULT_COLOR, noteDeleteOps, pageThreads } from './noteOps'
 import { runPdfPoint, textRunsOf, type PdfTextStyleLike, type TextRun } from './textRuns'
@@ -120,7 +121,8 @@ function touchesText(rect: readonly number[], runs: readonly TextRun[]): boolean
 const markupKey = (m: MarkupMatch): string =>
   'pending' in m ? `m:P${m.pending.id}` : `m:S${m.saved.objNum}`
 
-const nonEmpty = (s: string | undefined): string | undefined => (s ? s : undefined)
+/** An author worth listing: not empty and not the PC default name (authorName.ts). */
+const nonEmpty = (s: string | undefined): string | undefined => shownAuthor(s) ?? undefined
 
 function pageRows(
   edits: EditSnapshot,
@@ -175,6 +177,7 @@ function pageRows(
   for (const note of plainNotes) {
     if (linkedNotes.has(note)) continue
     const [x, y] = note.at
+    const noteAuthor = nonEmpty(note.author)
     rows.push({
       id: `n:${note.key}`,
       pageIndex,
@@ -183,7 +186,7 @@ function pageRows(
       text: null,
       area: false,
       noteContents: note.contents,
-      ...(note.author ? { author: note.author } : {}),
+      ...(noteAuthor ? { author: noteAuthor } : {}),
       linked: false,
       rect: [x, y - 18, x + 20, y],
       note,

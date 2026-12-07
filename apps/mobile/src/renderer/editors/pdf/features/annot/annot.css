@@ -196,6 +196,64 @@
   gap: var(--m-space-3);
 }
 
+/* the memo windows (spec 3.6): as tall as their content (the auto stop) and riding on
+   the keyboard (the sheet layer pads by --m-kb); the page behind is not dimmed, so the
+   marked text above the window stays readable. A press outside still closes it. */
+.mobile-sheet-backdrop[data-testid='pdf-annot-note-sheet'],
+.mobile-sheet-backdrop[data-testid='pdf-annot-thread-sheet'] {
+  background: transparent;
+}
+
+.mobile-sheet-backdrop[data-testid='pdf-annot-note-sheet'] .mobile-sheet-surface,
+.mobile-sheet-backdrop[data-testid='pdf-annot-thread-sheet'] .mobile-sheet-surface {
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--m-elev-3);
+}
+
+.m-pdf-annot-memo {
+  gap: var(--m-space-2);
+}
+
+/* the name line and the main button share one row under the text */
+.m-pdf-annot-memo-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-author-line {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-1);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-tight);
+  color: var(--text-secondary);
+}
+
+.m-pdf-annot-author-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* a text button with a full touch target */
+.m-pdf-annot-author-change {
+  min-height: var(--m-hit);
+  padding: 0 var(--m-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .m-pdf-annot-swatches {
   display: flex;
   flex-wrap: wrap;
@@ -288,27 +346,38 @@
 .m-pdf-annot-strip-row {
   display: flex;
   align-items: center;
-  gap: var(--m-space-1);
+  justify-content: center;
+  gap: var(--m-space-2);
   min-width: 0;
 }
 
-/* the eight colors share what the two buttons leave, each at most a touch target */
+/* the eight colors in two rows of four, each a full touch target with 8 px between:
+   4 × 48 + 3 × 8 = 216 px, plus the button column, fits a 360 px phone */
 .m-pdf-annot-strip-colors {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, var(--m-hit));
+  gap: var(--m-space-2);
+  flex-shrink: 0;
 }
 
 .m-pdf-annot-strip-colors .ds-swatch {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: var(--m-hit);
+  width: var(--m-hit);
+  min-width: var(--m-hit);
+  height: var(--m-hit);
+  min-height: var(--m-hit);
 }
 
-.m-pdf-annot-strip-colors .ds-swatch-face {
-  width: min(calc(var(--m-hit) - var(--m-space-4)), 80%);
-  height: auto;
-  aspect-ratio: 1;
+/* [Add memo] or [Open memo] over [Delete], one per color row */
+.m-pdf-annot-strip-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  flex-shrink: 0;
+}
+
+.m-pdf-annot-strip-actions .ds-icon-btn {
+  min-width: var(--m-hit);
+  min-height: var(--m-hit);
 }
 
 .m-pdf-annot-strip-divider {

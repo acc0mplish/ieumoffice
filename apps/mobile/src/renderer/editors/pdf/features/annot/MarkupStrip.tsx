@@ -1,6 +1,9 @@
 // The edit strip of a tapped markup (spec 3.3): right above the markup (below it when
 // there is no room), never a bottom sheet. It holds the eight markup colors, [Add memo]
-// or [Open memo], [Delete], and — when the file names one — the markup's author.
+// or [Open memo], [Delete], and — when the file names a person — the markup's author
+// (never the PC default name, authorName.ts). The colors sit in a 4 × 2 grid and the
+// two buttons in a column beside it, so every control keeps the 48 px touch target
+// (--m-hit) with 8 px between controls on 360–412 px wide phones.
 //
 // It floats over the pages inside the stage (out of the flow, after the pages in the
 // DOM), so opening and closing it never moves the document (I1). A press outside it, a
@@ -12,6 +15,7 @@ import { MARKUP_PALETTE } from '../../../../../../../pdf/src/renderer/annotation
 import { sameColor, type Rgb } from '../../../../../../../pdf/src/renderer/selection-colors'
 import { useBackLayer } from '../../../../shell/backStack'
 import type { PdfFeatureContext } from '../../edit/types'
+import { shownAuthor } from './authorName'
 import { IconAnnotDelete, IconAnnotNote } from './icons'
 
 /** Where the tapped markup sits, in stage CSS px. */
@@ -28,7 +32,7 @@ export interface MarkupStripProps {
   readonly t: PdfFeatureContext['t']
   readonly anchor: StripAnchor
   readonly color: Rgb
-  /** The markup's /T, when the file has one. */
+  /** The markup's /T, when the file has one (the PC default name is not shown). */
   readonly author: string | null
   /** A memo is linked to the markup: the memo button opens it. */
   readonly linked: boolean
@@ -73,6 +77,7 @@ export function MarkupStrip(props: MarkupStripProps) {
   useBackLayer(true, () => close.current())
 
   const top = below ? anchor.bottom + STRIP_GAP_PX : anchor.top - STRIP_GAP_PX
+  const author = shownAuthor(props.author)
   return (
     <div
       ref={rootRef}
@@ -83,9 +88,9 @@ export function MarkupStrip(props: MarkupStripProps) {
       aria-label={t('pdfAnnotStripLabel')}
       data-testid="pdf-annot-strip"
     >
-      {props.author && (
+      {author && (
         <p className="m-pdf-annot-strip-author" data-testid="pdf-annot-strip-author">
-          {t('pdfAnnotStripAuthor', { name: props.author })}
+          {t('pdfAnnotStripAuthor', { name: author })}
         </p>
       )}
       <div className="m-pdf-annot-strip-row">
@@ -106,20 +111,22 @@ export function MarkupStrip(props: MarkupStripProps) {
           ))}
         </div>
         <span className="m-pdf-annot-strip-divider" aria-hidden="true" />
-        <IconButton
-          label={props.linked ? t('pdfAnnotOpenNote') : t('pdfAnnotAddNote')}
-          icon={<IconAnnotNote size={iconPx('m')} />}
-          onClick={props.onMemo}
-          data-testid="pdf-annot-strip-memo"
-          data-linked={props.linked ? 'true' : undefined}
-        />
-        <IconButton
-          label={t('pdfAnnotRemove')}
-          icon={<IconAnnotDelete size={iconPx('m')} />}
-          className="m-pdf-annot-strip-delete"
-          onClick={props.onDelete}
-          data-testid="pdf-annot-strip-delete"
-        />
+        <div className="m-pdf-annot-strip-actions">
+          <IconButton
+            label={props.linked ? t('pdfAnnotOpenNote') : t('pdfAnnotAddNote')}
+            icon={<IconAnnotNote size={iconPx('m')} />}
+            onClick={props.onMemo}
+            data-testid="pdf-annot-strip-memo"
+            data-linked={props.linked ? 'true' : undefined}
+          />
+          <IconButton
+            label={t('pdfAnnotRemove')}
+            icon={<IconAnnotDelete size={iconPx('m')} />}
+            className="m-pdf-annot-strip-delete"
+            onClick={props.onDelete}
+            data-testid="pdf-annot-strip-delete"
+          />
+        </div>
       </div>
     </div>
   )
