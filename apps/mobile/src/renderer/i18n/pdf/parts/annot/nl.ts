@@ -26,4 +26,10 @@ export const nl = {
   pdfAnnotAuthorPrompt: 'Uw naam (opgeslagen bij de notitie)',
   pdfAnnotSavedAs: 'Opgeslagen als ‘{name}’',
   pdfAnnotChangeAuthor: 'Wijzigen',
+  pdfAnnotList: 'Lijst met aantekeningen',
+  pdfAnnotListEmpty: 'Dit document heeft geen markeringen of notities',
+  pdfAnnotListArea: 'Afbeeldingsgebied',
+  pdfAnnotListLoading: 'Aantekeningen zoeken… (pagina {done} van {total})',
+  pdfAnnotListLinked: 'Notitie bij: {kind}',
+  pdfAnnotListDelete: 'Verwijderen',
 } as const satisfies Record<keyof typeof zh, string>

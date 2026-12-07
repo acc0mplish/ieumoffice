@@ -26,4 +26,10 @@ export const en = {
   pdfAnnotAuthorPrompt: 'Your name (saved with the memo)',
   pdfAnnotSavedAs: 'Saved as ‘{name}’',
   pdfAnnotChangeAuthor: 'Change',
+  pdfAnnotList: 'Annotation list',
+  pdfAnnotListEmpty: 'This document has no highlights or memos',
+  pdfAnnotListArea: 'Picture area',
+  pdfAnnotListLoading: 'Finding annotations… (page {done} of {total})',
+  pdfAnnotListLinked: 'Memo on {kind}',
+  pdfAnnotListDelete: 'Delete',
 } as const satisfies Record<keyof typeof zh, string>

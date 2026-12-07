@@ -26,4 +26,10 @@ export const hi = {
   pdfAnnotAuthorPrompt: 'आपका नाम (नोट के साथ सहेजा जाता है)',
   pdfAnnotSavedAs: '“{name}” के नाम से सहेजा जाता है',
   pdfAnnotChangeAuthor: 'बदलें',
+  pdfAnnotList: 'टिप्पणी सूची',
+  pdfAnnotListEmpty: 'इस दस्तावेज़ में कोई हाइलाइट या मेमो नहीं है',
+  pdfAnnotListArea: 'चित्र क्षेत्र',
+  pdfAnnotListLoading: 'टिप्पणियाँ खोजी जा रही हैं… (पृष्ठ {done}/{total})',
+  pdfAnnotListLinked: '{kind} पर मेमो',
+  pdfAnnotListDelete: 'हटाएँ',
 } as const satisfies Record<keyof typeof zh, string>

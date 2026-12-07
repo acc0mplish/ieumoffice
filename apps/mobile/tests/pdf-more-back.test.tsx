@@ -201,6 +201,12 @@ describe('sheets opened from the More sheet', () => {
           act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))),
       },
       {
+        row: () => q('editor-more-pdfAnnotList')!,
+        shown: 'pdf-annot-list-sheet',
+        close: () =>
+          act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))),
+      },
+      {
         row: () => q('editor-more-pdfEdit-pages')!,
         shown: 'pdf-pages-sheet',
         close: () =>

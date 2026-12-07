@@ -26,4 +26,10 @@ export const cs = {
   pdfAnnotAuthorPrompt: 'Vaše jméno (uloží se s poznámkou)',
   pdfAnnotSavedAs: 'Ukládá se jako „{name}“',
   pdfAnnotChangeAuthor: 'Změnit',
+  pdfAnnotList: 'Seznam poznámek',
+  pdfAnnotListEmpty: 'Tento dokument nemá žádná zvýraznění ani poznámky',
+  pdfAnnotListArea: 'Oblast obrázku',
+  pdfAnnotListLoading: 'Hledání poznámek… (strana {done} z {total})',
+  pdfAnnotListLinked: 'Poznámka k: {kind}',
+  pdfAnnotListDelete: 'Smazat',
 } as const satisfies Record<keyof typeof zh, string>

@@ -26,4 +26,10 @@ export const ru = {
   pdfAnnotAuthorPrompt: 'Ваше имя (сохраняется с заметкой)',
   pdfAnnotSavedAs: 'Сохраняется как «{name}»',
   pdfAnnotChangeAuthor: 'Изменить',
+  pdfAnnotList: 'Список примечаний',
+  pdfAnnotListEmpty: 'В этом документе нет выделений и заметок',
+  pdfAnnotListArea: 'Область изображения',
+  pdfAnnotListLoading: 'Поиск примечаний… (страница {done} из {total})',
+  pdfAnnotListLinked: 'Заметка к: {kind}',
+  pdfAnnotListDelete: 'Удалить',
 } as const satisfies Record<keyof typeof zh, string>

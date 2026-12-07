@@ -26,4 +26,10 @@ export const es = {
   pdfAnnotAuthorPrompt: 'Tu nombre (se guarda con la nota)',
   pdfAnnotSavedAs: 'Se guarda como «{name}»',
   pdfAnnotChangeAuthor: 'Cambiar',
+  pdfAnnotList: 'Lista de anotaciones',
+  pdfAnnotListEmpty: 'Este documento no tiene resaltados ni notas',
+  pdfAnnotListArea: 'Área de imagen',
+  pdfAnnotListLoading: 'Buscando anotaciones… (página {done} de {total})',
+  pdfAnnotListLinked: 'Nota en: {kind}',
+  pdfAnnotListDelete: 'Eliminar',
 } as const satisfies Record<keyof typeof zh, string>

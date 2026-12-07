@@ -26,4 +26,10 @@ export const ja = {
   pdfAnnotAuthorPrompt: '名前（メモと一緒に保存されます）',
   pdfAnnotSavedAs: '「{name}」として保存',
   pdfAnnotChangeAuthor: '変更',
+  pdfAnnotList: '注釈一覧',
+  pdfAnnotListEmpty: 'この文書には蛍光ペンやメモがありません',
+  pdfAnnotListArea: '画像の領域',
+  pdfAnnotListLoading: '注釈を探しています…（{done}/{total} ページ）',
+  pdfAnnotListLinked: '{kind}に付けたメモ',
+  pdfAnnotListDelete: '削除',
 } as const satisfies Record<keyof typeof zh, string>

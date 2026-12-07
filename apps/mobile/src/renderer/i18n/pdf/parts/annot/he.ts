@@ -26,4 +26,10 @@ export const he = {
   pdfAnnotAuthorPrompt: 'השם שלך (נשמר עם ההערה)',
   pdfAnnotSavedAs: 'נשמר בשם „{name}”',
   pdfAnnotChangeAuthor: 'שינוי',
+  pdfAnnotList: 'רשימת הערות',
+  pdfAnnotListEmpty: 'אין במסמך זה הדגשות או פתקים',
+  pdfAnnotListArea: 'אזור תמונה',
+  pdfAnnotListLoading: 'מחפש הערות… (עמוד {done} מתוך {total})',
+  pdfAnnotListLinked: 'פתק על {kind}',
+  pdfAnnotListDelete: 'מחיקה',
 } as const satisfies Record<keyof typeof zh, string>

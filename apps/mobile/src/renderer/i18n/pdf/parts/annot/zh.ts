@@ -26,4 +26,10 @@ export const zh = {
   pdfAnnotAuthorPrompt: '你的名字（随备注一起保存）',
   pdfAnnotSavedAs: '以“{name}”保存',
   pdfAnnotChangeAuthor: '更改',
+  pdfAnnotList: '注释列表',
+  pdfAnnotListEmpty: '此文档中没有高亮或便笺',
+  pdfAnnotListArea: '图片区域',
+  pdfAnnotListLoading: '正在查找注释…（第 {done}/{total} 页）',
+  pdfAnnotListLinked: '{kind}上的便笺',
+  pdfAnnotListDelete: '删除',
 } as const

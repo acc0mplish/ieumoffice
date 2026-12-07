@@ -26,4 +26,10 @@ export const tr = {
   pdfAnnotAuthorPrompt: 'Adınız (notla birlikte kaydedilir)',
   pdfAnnotSavedAs: '“{name}” olarak kaydedilir',
   pdfAnnotChangeAuthor: 'Değiştir',
+  pdfAnnotList: 'Ek açıklama listesi',
+  pdfAnnotListEmpty: 'Bu belgede vurgu veya not yok',
+  pdfAnnotListArea: 'Resim alanı',
+  pdfAnnotListLoading: 'Ek açıklamalar aranıyor… (sayfa {done}/{total})',
+  pdfAnnotListLinked: 'Not: {kind}',
+  pdfAnnotListDelete: 'Sil',
 } as const satisfies Record<keyof typeof zh, string>
