@@ -9,6 +9,7 @@ PowerPoint 프레젠테이션(.pptx) 에디터다. 파일을 바이트 그대로
 - 슬라이드의 AI: 패널과 skill(`src/renderer/ai/AiPanel.tsx`, `slides-skill.ts`), 편집 대기 카드, 레이아웃 스크립트 해석기(`layout-script-interpreter.ts`), 슬라이드 품질 검사(`slide-qc.ts`, AI 턴 직후 정적 품질 점검 `slides-static-qc.ts`), PowerPoint 호환 댓글 답글 스레드(`comment-reply-tool.ts`, 표준 `<p:cm>` + `↳ [#{parentIdx}] ` 표식, `CommentsPane` 중첩 스레드·인라인 답글), 검토 메모 일괄 첨부(`memo-attach.ts`), 발표자 노트 분리 옵션(`speaker-notes-option.ts`, 기본 꺼짐), 가림 처리(`redact.ts`, `redact-guard.ts`), 모델 프롬프트(`ai/prompts/*.md`). 첨부 칸에는 로컬 파일, "Google 드라이브에서 첨부", "이음오피스 문서에서 첨부"(`DocAttachButton`, 결정 0035)가 있고, 열린 문서 고르기는 `window.aiOfficeDocs`가 있을 때만 나온다. 자체 입력란은 스킬과 `@` 문서 목록(결정 0051)을 함께 여는 `useComposerPickers`를 쓰고, `docMention`(`docMentionActions`)으로 같은 첨부 길에 붙인다. 받는 형식 목록은 `packages/file-parse`의 `attachable.ts` 한 곳을 따르고(`slides:files-*`), 첨부는 드라이브 첨부와 같은 길로 첨부 칸에 든다.
 - 영구 버전 타임라인(`src/renderer/timeline/slides-timeline-adapter.ts`, 열기 암호 덱 `OpenResult.encrypted === true`는 디스크 IPC를 호출하지 않고 탭 세션 메모리에만 유지)과 AI 없이 동작하는 스타일 미세 조정 패널(`src/renderer/tweaks/slides-tweaks.ts`·`SlidesTweaksPanel.tsx`, 현재 슬라이드/전체 덱 범위 전환, `applyTxn` 단일 실행 취소, AI 끄기 상태에서도 사용 가능).
 - AI IPC(`src/main/ai-ipc.ts`): 단독 실행용 공용 핸들러 `registerAiIpc`(`ai:read-url` 포함), 슬라이드에만 있는 핸들러 `registerSlidesOnlyAiIpc`, 그 규칙(`ai-stream.ts`).
+- 같은 덱 나누기(결정 0228): 같은 경로의 두 번째 화면은 그 세션에 붙는다(`openAndBuild`). 제목 없는 덱은 경로가 없으므로 껍데기가 `shareSlidesSession`으로 두 번째 화면에 첫 화면의 세션을 넘기고, `slides:new-blank`가 새 덱 대신 그 세션을 준다.
 
 ## 맡지 않는 것 (경계)
 

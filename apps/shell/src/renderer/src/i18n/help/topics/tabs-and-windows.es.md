@@ -50,7 +50,7 @@ La pestaña Inicio de la izquierda no se puede cerrar; para volver desde cualqui
 
 - La pestaña arrastrada queda en el panel donde la soltó; el otro panel conserva el documento que estaba viendo justo antes.
 - Si solo hay un documento abierto, se coloca una copia del mismo documento en ambos paneles, para ver el principio y el final a la vez. Un documento nuevo sin guardar también se puede dividir.
-- **Los documentos Hangul** se dividen dentro de su propio editor en lugar de abrir una copia. Ambos paneles muestran el mismo documento, así que cortar en un panel y pegar en el otro cambia los dos paneles al instante. Es lo mismo que **Ver ▸ Dividir ventana** en el editor de Hangul.
+- **Los documentos Hangul, Word y Markdown** se dividen dentro de su propio editor en lugar de abrir una copia. Ambos paneles muestran el mismo documento, así que cortar en un panel y pegar en el otro cambia los dos paneles al instante. En las diapositivas, los dos paneles comparten la misma presentación, así que un cambio en uno se ve al instante en el otro.
 - Arrastre el **separador** entre los paneles para cambiar su proporción, haga doble clic para dejarla mitad y mitad, o empújelo hasta un extremo para cerrar ese panel; el documento sigue abierto como pestaña.
 
 ## Una sola ventana de IA que sigue el foco
@@ -61,7 +61,7 @@ La pestaña Inicio de la izquierda no se puede cerrar; para volver desde cualqui
 - Tras un cierre normal, **al reiniciar la aplicación sin archivo** vuelve la última pareja de documentos divididos tal como estaba; al abrirla con un archivo, solo se abre ese archivo. Tras un apagado repentino, las pestañas anteriores vuelven como se describe más abajo.
 - Las pestañas Inicio, Ayuda y Presentación (vista previa) no pueden entrar en un panel; mientras una está abierta, los dos paneles se ocultan un momento y vuelven al regresar a una pestaña de documento.
 
-Tres o más paneles, dividir dentro de una ventana separada y la sincronización en vivo entre copias de documentos que no sean Hangul quedan para más adelante.
+Tres o más paneles, dividir dentro de una ventana separada y la sincronización en vivo entre copias de otros documentos quedan para más adelante.
 
 ## Cuando la aplicación o el PC se apagan de repente
 

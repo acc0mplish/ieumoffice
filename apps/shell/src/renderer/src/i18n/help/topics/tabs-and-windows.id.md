@@ -50,7 +50,7 @@ Tab Beranda paling kiri tidak bisa ditutup; untuk kembali dari editor mana pun, 
 
 - Tab yang diseret masuk ke panel tempat Anda melepaskannya; panel lain mempertahankan dokumen yang baru saja Anda lihat.
 - Jika hanya ada satu dokumen terbuka, salinan dokumen yang sama diletakkan di kedua panel, agar awal dan akhir dokumen bisa dilihat bersamaan. Dokumen baru yang belum disimpan juga bisa dibagi.
-- **Dokumen Hangul** dibagi di dalam editornya sendiri alih-alih membuka salinan. Kedua panel menampilkan satu dokumen yang sama, sehingga memotong di satu panel dan menempel di panel lain langsung mengubah kedua panel. Ini sama dengan **Tampilan ▸ Bagi Jendela** di editor Hangul.
+- **Dokumen Hangul, Word, dan Markdown** dibagi di dalam editornya sendiri alih-alih membuka salinan. Kedua panel menampilkan satu dokumen yang sama, sehingga memotong di satu panel dan menempel di panel lain langsung mengubah kedua panel. Untuk slide, kedua panel berbagi satu presentasi, sehingga perubahan di satu panel langsung tampak di panel lain.
 - Seret **pembatas** di antara kedua panel untuk mengubah rasionya, klik ganda untuk membagi rata, atau dorong sampai ujung untuk menutup panel itu; dokumen tetap terbuka sebagai tab.
 
 ## Satu jendela AI yang mengikuti fokus
@@ -61,7 +61,7 @@ Tab Beranda paling kiri tidak bisa ditutup; untuk kembali dari editor mana pun, 
 - Setelah ditutup dengan normal, **menjalankan ulang aplikasi tanpa file** mengembalikan pasangan dokumen terbagi terakhir persis seperti sebelumnya; menjalankannya dengan file hanya membuka file itu. Setelah mati mendadak, tab sebelumnya kembali seperti dijelaskan di bawah.
 - Tab Beranda, Bantuan, dan Presentasi (pratinjau) tidak bisa masuk ke panel; selagi salah satunya terbuka, kedua panel bersembunyi sebentar dan kembali saat Anda kembali ke tab dokumen.
 
-Tiga panel atau lebih, pembagian di dalam jendela yang dilepas, dan sinkronisasi langsung antarsalinan dokumen selain Hangul ditunda untuk nanti.
+Tiga panel atau lebih, pembagian di dalam jendela yang dilepas, dan sinkronisasi langsung antarsalinan dokumen lain ditunda untuk nanti.
 
 ## Saat aplikasi atau PC mati mendadak
 

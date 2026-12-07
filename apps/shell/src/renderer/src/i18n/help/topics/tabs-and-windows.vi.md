@@ -50,7 +50,7 @@ Thẻ Trang chủ ngoài cùng bên trái không thể đóng; muốn quay về 
 
 - Thẻ được kéo sẽ vào khung mà bạn thả nó xuống; khung còn lại giữ tài liệu bạn vừa xem lúc trước.
 - Nếu chỉ có một tài liệu đang mở, một bản sao của chính tài liệu đó được đặt vào cả hai khung, để bạn xem phần đầu và phần cuối cùng lúc. Tài liệu mới chưa lưu cũng chia được.
-- **Tài liệu Hangul** được chia cửa sổ ngay trong trình soạn thảo thay vì mở một bản sao. Hai ngăn hiển thị cùng một tài liệu, nên cắt ở ngăn này và dán ở ngăn kia sẽ thay đổi cả hai ngăn ngay lập tức. Điều này giống **Xem ▸ Chia cửa sổ** trong trình soạn thảo Hangul.
+- **Tài liệu Hangul, Word và Markdown** được chia cửa sổ ngay trong trình soạn thảo thay vì mở một bản sao. Hai ngăn hiển thị cùng một tài liệu, nên cắt ở ngăn này và dán ở ngăn kia sẽ thay đổi cả hai ngăn ngay lập tức. Với trang chiếu, hai ngăn dùng chung một bản trình bày, nên chỉnh sửa ở ngăn này hiện ngay ở ngăn kia.
 - Kéo **đường phân cách** giữa hai khung để đổi tỉ lệ, nháy đúp để chia đôi, hoặc đẩy đến hết một bên để đóng khung đó; tài liệu vẫn mở dưới dạng thẻ.
 
 ## Một cửa sổ AI đi theo tiêu điểm
@@ -61,7 +61,7 @@ Thẻ Trang chủ ngoài cùng bên trái không thể đóng; muốn quay về 
 - Sau khi đóng bình thường, **mở lại ứng dụng không kèm tệp** sẽ đưa cặp tài liệu chia đôi lần trước trở lại đúng như cũ; mở kèm tệp thì chỉ mở tệp đó. Sau khi tắt đột ngột, các thẻ trước đó sẽ quay lại như mô tả bên dưới.
 - Thẻ Trang chủ, Trợ giúp và Trình bày (xem trước) không vào được khung; trong lúc một thẻ như vậy đang mở, hai khung tạm ẩn đi và trở lại khi bạn quay về thẻ tài liệu.
 
-Ba ngăn trở lên, chia ngăn trong cửa sổ đã tách ra, và đồng bộ trực tiếp giữa các bản sao của tài liệu không phải Hangul sẽ được làm sau.
+Ba ngăn trở lên, chia ngăn trong cửa sổ đã tách ra, và đồng bộ trực tiếp giữa các bản sao của các tài liệu khác sẽ được làm sau.
 
 ## Khi ứng dụng hoặc máy tính tắt đột ngột
 

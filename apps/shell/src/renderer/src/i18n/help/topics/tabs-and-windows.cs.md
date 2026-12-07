@@ -50,7 +50,7 @@ Karta Domů, úplně vlevo, nelze zavřít; chcete-li se z libovolného editoru 
 
 - Přetažená karta zůstane v panelu, kam jste ji pustili; druhý panel si ponechá dokument, který jste právě prohlíželi.
 - Je-li otevřený jen jeden dokument, umístí se kopie téhož dokumentu do obou panelů — můžete vidět začátek i konec zároveň. Rozdělit lze i nový, dosud neuložený dokument.
-- **Dokumenty Hangul** se rozdělují ve vlastním editoru místo otevření kopie. Oba panely zobrazují tentýž dokument, takže vyjmutí v jednom panelu a vložení do druhého hned změní oba panely. Je to totéž jako **Zobrazit ▸ Rozdělit okno** v editoru Hangul.
+- **Dokumenty Hangul, Word a Markdown** se rozdělují ve vlastním editoru místo otevření kopie. Oba panely zobrazují tentýž dokument, takže vyjmutí v jednom panelu a vložení do druhého hned změní oba panely. U snímků sdílejí oba panely tutéž prezentaci, takže úprava v jednom se hned ukáže v druhém.
 - Přetažením **přepážky** mezi panely změníte jejich poměr, dvojklikem je rozdělíte na polovinu a dotlačením k okraji jeden panel zavřete; dokument zůstává otevřený jako karta.
 
 ## Jedno okno AI, které sleduje fokus
@@ -61,7 +61,7 @@ Karta Domů, úplně vlevo, nelze zavřít; chcete-li se z libovolného editoru 
 - Po běžném zavření **restart aplikace bez souboru** vrátí poslední dvojici rozdělených dokumentů přesně tak, jak byla rozdělena; spuštění se souborem otevře jen tento soubor. Po náhlém vypnutí se předchozí karty vrátí tak, jak je popsáno níže.
 - Karty Domů, Nápověda a Prezentace (náhled) nemohou do panelu. Dokud je některá otevřená, oba panely se na chvíli skryjí a vrátí se při návratu na kartu dokumentu.
 
-Tři a více panelů, rozdělení uvnitř odpojeného okna a živá synchronizace kopií jiných dokumentů než Hangul jsou odloženy na později.
+Tři a více panelů, rozdělení uvnitř odpojeného okna a živá synchronizace kopií jiných dokumentů jsou odloženy na později.
 
 ## Když se aplikace nebo počítač náhle vypne
 

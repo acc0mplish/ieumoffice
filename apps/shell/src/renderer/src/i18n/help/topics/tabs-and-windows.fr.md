@@ -50,7 +50,7 @@ L’onglet Accueil le plus à gauche ne peut pas être fermé ; pour revenir d�
 
 - L’onglet déposé va dans le volet où vous l’avez lâché ; l’autre volet garde le document que vous consultiez juste avant.
 - S’il n’y a qu’un seul document ouvert, une copie du même document est placée dans les deux volets, pour regarder le début et la fin ensemble. Un nouveau document jamais enregistré se scinde aussi.
-- **Les documents Hangul** se divisent dans leur propre éditeur au lieu d’ouvrir une copie. Les deux volets affichent le même document : couper dans l’un et coller dans l’autre modifie aussitôt les deux volets. C’est la même chose que **Affichage ▸ Fractionner la fenêtre** dans l’éditeur Hangul.
+- **Les documents Hangul, Word et Markdown** se divisent dans leur propre éditeur au lieu d’ouvrir une copie. Les deux volets affichent le même document : couper dans l’un et coller dans l’autre modifie aussitôt les deux volets. Pour les diapositives, les deux volets partagent la même présentation : une modification dans l’un apparaît aussitôt dans l’autre.
 - Faites glisser le **séparateur** entre les volets pour changer leur part, double-cliquez dessus pour un partage égal, ou poussez-le jusqu’à un bord pour fermer ce volet ; le document reste ouvert comme onglet.
 
 ## Une seule fenêtre IA, qui suit le focus
@@ -61,7 +61,7 @@ L’onglet Accueil le plus à gauche ne peut pas être fermé ; pour revenir d�
 - Après une fermeture normale, **relancer l’application sans fichier** ramène la dernière paire de documents scindés exactement comme elle était ; la lancer avec un fichier n’ouvre que ce fichier. Après un arrêt soudain, les onglets précédents reviennent comme décrit plus bas.
 - Les onglets Accueil, Aide et Présentation (aperçu) ne peuvent pas entrer dans un volet ; tant qu’un de ces onglets est ouvert, les deux volets se cachent un moment et reviennent dès que vous retournez à un onglet de document.
 
-Trois volets ou plus, la division dans une fenêtre détachée et la synchronisation en direct des copies de documents autres que Hangul sont prévues pour plus tard.
+Trois volets ou plus, la division dans une fenêtre détachée et la synchronisation en direct des copies d’autres documents sont prévues pour plus tard.
 
 ## Quand l’application ou le PC s’éteint brusquement
 

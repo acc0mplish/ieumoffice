@@ -50,7 +50,7 @@ Der Start-Tab ganz links lässt sich nicht schließen; um aus einem beliebigen E
 
 - Der gezogene Tab landet in dem Bereich, auf dem Sie ihn abgelegt haben; der andere Bereich behält das Dokument, das Sie gerade eben gesehen haben.
 - Ist nur ein Dokument geöffnet, wird eine Kopie desselben Dokuments in beide Bereiche gelegt, sodass Sie Anfang und Ende zusammen sehen. Auch ein noch nie gespeichertes neues Dokument lässt sich teilen.
-- **Hangul-Dokumente** werden im eigenen Editor geteilt, statt eine Kopie zu öffnen. Beide Bereiche zeigen dasselbe Dokument: Was Sie in einem Bereich ausschneiden und im anderen einfügen, ändert sofort beide Bereiche. Das entspricht **Ansicht ▸ Fenster teilen** im Hangul-Editor.
+- **Hangul-, Word- und Markdown-Dokumente** werden im eigenen Editor geteilt, statt eine Kopie zu öffnen. Beide Bereiche zeigen dasselbe Dokument: Was Sie in einem Bereich ausschneiden und im anderen einfügen, ändert sofort beide Bereiche. Bei Folien teilen sich beide Bereiche dieselbe Präsentation, eine Änderung im einen erscheint sofort im anderen.
 - Ziehen Sie den **Trennsteg** zwischen den Bereichen, um ihr Verhältnis zu ändern; ein Doppelklick teilt halb und halb, und bis an ein Ende geschoben schließt er diesen Bereich. Das Dokument bleibt als Tab offen.
 
 ## Ein KI-Fenster, das dem Fokus folgt
@@ -61,7 +61,7 @@ Der Start-Tab ganz links lässt sich nicht schließen; um aus einem beliebigen E
 - Nach einem normalen Beenden kehrt beim **Neustart ohne Datei** das zuletzt geteilte Dokumentpaar genau so zurück, wie es geteilt war; mit einer Datei gestartet, öffnet sich nur diese Datei. Nach einem plötzlichen Abbruch kommen die vorherigen Tabs wie unten beschrieben zurück.
 - Start-, Hilfe- und Präsentations-(Vorschau-)Tabs können nicht in einen Bereich. Während einer davon offen ist, verbergen sich die beiden Bereiche kurz und kehren zurück, sobald Sie wieder auf einem Dokumenttab sind.
 
-Drei oder mehr Bereiche, das Teilen in einem abgetrennten Fenster und die Live-Synchronisierung von Kopien anderer Dokumente als Hangul folgen später.
+Drei oder mehr Bereiche, das Teilen in einem abgetrennten Fenster und die Live-Synchronisierung von Kopien anderer Dokumente folgen später.
 
 ## Wenn die App oder der PC plötzlich ausgeht
 

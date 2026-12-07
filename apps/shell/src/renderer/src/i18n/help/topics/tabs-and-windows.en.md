@@ -50,7 +50,7 @@ The leftmost Home tab cannot be closed; to get back from any editor, click it or
 
 - The dragged tab lands in the pane you dropped it on; the other pane keeps the document you were viewing a moment before.
 - When it is the only document open, the same document is placed in both panes as a copy, so you can look at the beginning and the end together. A new document that has never been saved splits the same way.
-- **Hangul documents** split inside their own editor instead of opening a copy. Both panes show the one document, so a cut in one pane and a paste in the other change both panes at once. This is the same as **View ▸ Split Window** in the Hangul editor.
+- **Hangul, Word and Markdown documents** split inside their own editor instead of opening a copy. Both panes show the one document, so a cut in one pane and a paste in the other change both panes at once. Slides share one deck between the two panes, so an edit in one shows in the other at once.
 - Drag the **divider** between the panes to change their share, double-click it for an even split, or push it all the way to one end to close that pane; the document stays open as a tab.
 
 ## One AI window that follows the focus
@@ -61,7 +61,7 @@ The leftmost Home tab cannot be closed; to get back from any editor, click it or
 - After a normal close, starting the app with no file brings back the last pair of split documents exactly as it was left; starting it with a file opens just that file. After a sudden shutdown, the previous tabs come back as described below.
 - Home, help and present (preview) tabs cannot enter a pane; while one of them is up the panes hide for the moment and come back when you return to a document tab.
 
-Three or more panes, splitting inside a detached window, and live sync between copies of documents other than Hangul are left for later.
+Three or more panes, splitting inside a detached window, and live sync between copies of other documents are left for later.
 
 ## When the app or PC shuts off suddenly
 
