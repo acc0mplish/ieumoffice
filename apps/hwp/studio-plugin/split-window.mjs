@@ -372,10 +372,17 @@ class SplitWindow {
     this.layout()
     // the mirror starts where the real view is; the real view settles its own scroll once it has
     // measured its narrower box, so follow it until the mirror is scrolled by hand
+    let placed = null
     const follow = () => {
       if (!this.mirror || this.mirror !== mirror || mirror.movedByHand) return
+      // anything else that scrolled the mirror meanwhile (a key, a script) ends the following
+      if (placed && (mirror.el.scrollTop !== placed.top || mirror.el.scrollLeft !== placed.left)) {
+        mirror.movedByHand = true
+        return
+      }
       mirror.el.scrollTop = this.real.scrollTop
       mirror.el.scrollLeft = this.real.scrollLeft
+      placed = { top: mirror.el.scrollTop, left: mirror.el.scrollLeft }
     }
     follow()
     const win = this.doc.defaultView
