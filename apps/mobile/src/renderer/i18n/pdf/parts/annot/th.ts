@@ -26,4 +26,10 @@ export const th = {
   pdfAnnotAuthorPrompt: 'ชื่อของคุณ (บันทึกไว้กับบันทึกย่อ)',
   pdfAnnotSavedAs: 'บันทึกในชื่อ “{name}”',
   pdfAnnotChangeAuthor: 'เปลี่ยน',
+  pdfAnnotList: 'รายการคำอธิบายประกอบ',
+  pdfAnnotListEmpty: 'เอกสารนี้ไม่มีไฮไลต์หรือบันทึก',
+  pdfAnnotListArea: 'พื้นที่รูปภาพ',
+  pdfAnnotListLoading: 'กำลังค้นหาคำอธิบายประกอบ… (หน้า {done} จาก {total})',
+  pdfAnnotListLinked: 'บันทึกบน{kind}',
+  pdfAnnotListDelete: 'ลบ',
 } as const satisfies Record<keyof typeof zh, string>

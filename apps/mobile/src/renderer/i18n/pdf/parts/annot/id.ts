@@ -26,4 +26,10 @@ export const id = {
   pdfAnnotAuthorPrompt: 'Nama Anda (disimpan bersama catatan)',
   pdfAnnotSavedAs: 'Disimpan sebagai “{name}”',
   pdfAnnotChangeAuthor: 'Ubah',
+  pdfAnnotList: 'Daftar anotasi',
+  pdfAnnotListEmpty: 'Dokumen ini tidak memiliki sorotan atau memo',
+  pdfAnnotListArea: 'Area gambar',
+  pdfAnnotListLoading: 'Mencari anotasi… (halaman {done} dari {total})',
+  pdfAnnotListLinked: 'Memo pada {kind}',
+  pdfAnnotListDelete: 'Hapus',
 } as const satisfies Record<keyof typeof zh, string>

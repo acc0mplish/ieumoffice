@@ -20,10 +20,14 @@
 // The memo windows (spec 3.6) are small, undimmed sheets above the keyboard, so the
 // marked text stays in view. The author name is asked inside the window until one is
 // remembered on the device; after that one line says "Saved as <name>" with [Change].
+//
+// [More] holds the annotation list (spec 3.7, AnnotListSheet.tsx) while viewing and
+// editing: a row closes the sheet, scrolls to its place and marks it for
+// ANNOT_LIST_FLASH_MS; while editing a row's [Delete] removes it (a pair goes whole).
 import { Button, iconPx } from '../../../../ds'
 import './annot.css'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { quadToRect } from '../../../../../../../pdf/src/renderer/annotations'
+import { pdfRectToCss, quadToRect } from '../../../../../../../pdf/src/renderer/annotations'
 import {
   findThreadRoot,
   flattenThread,
@@ -41,11 +45,13 @@ import {
   type PaintStroke,
   type PlaceInStage,
 } from './AnnotPageLayer'
+import { ANNOT_LIST_FLASH_MS, AnnotListSheet } from './AnnotListSheet'
+import { annotListDeleteOps, type AnnotListRow } from './annotList'
 import { areaHighlightInput, areaKindNotice } from './areaHighlight'
 import { shownAuthor } from './authorName'
 import { createAnnotCatalog, readSubjects } from './catalog'
 import { HighlighterBar } from './HighlighterBar'
-import { IconAnnotEdit } from './icons'
+import { IconAnnotEdit, IconAnnotList } from './icons'
 import { MarkupStrip, type StripAnchor } from './MarkupStrip'
 import {
   deleteMarkupOps,
@@ -163,6 +169,15 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   const [text, setText] = useState('')
   const textRef = useRef<HTMLTextAreaElement>(null)
   const [editingItem, setEditingItem] = useState<string | null>(null)
+  const [listOpen, setListOpen] = useState(false)
+  // the place a list row led to, marked briefly (n: a new mark restarts its time)
+  const [flash, setFlash] = useState<{
+    pageIndex: number
+    rect: [number, number, number, number]
+    n: number
+  } | null>(null)
+  const viewerRef = useRef(ctx.viewer)
+  viewerRef.current = ctx.viewer
 
   const editingRef = useRef(editing)
   editingRef.current = editing
@@ -895,6 +910,30 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     </Sheet>
   )
 
+  // ── the annotation list (spec 3.7) ──
+  useEffect(() => {
+    if (!flash) return
+    const timer = setTimeout(() => setFlash(null), ANNOT_LIST_FLASH_MS)
+    return () => clearTimeout(timer)
+  }, [flash])
+  const goToRow = (row: AnnotListRow) => {
+    setListOpen(false)
+    viewerRef.current?.scrollToPageRect(row.pageIndex, row.rect)
+    setFlash((prev) => ({ pageIndex: row.pageIndex, rect: row.rect, n: (prev?.n ?? 0) + 1 }))
+  }
+  const listSheetNode = (
+    <AnnotListSheet
+      open={listOpen}
+      model={model}
+      edits={edits}
+      editing={editing}
+      t={t}
+      onGo={goToRow}
+      onDelete={(row) => dispatch(annotListDeleteOps(row))}
+      onClose={() => setListOpen(false)}
+    />
+  )
+
   // pins stay out of the way of the other tools' surfaces
   const showPins = activeTool === null || activeTool === 'highlighter'
   const surface = barOn ? (memoArmed ? 'note' : 'paint') : 'off'
@@ -916,34 +955,53 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     // the bar takes the edit bar's place (one bottom bar, DESIGN.md); a wide window
     // keeps its toolbar under the header, so hiding it there would move the pages
     ...(bar && !isTablet ? { hideDefaultEditToolbar: true } : {}),
+    moreItems: [
+      {
+        id: 'pdfAnnotList',
+        label: t('pdfAnnotList'),
+        icon: <IconAnnotList size={iconPx('m')} />,
+        onPress: () => setListOpen(true),
+      },
+    ],
     stageExtras: (
       <>
         {bar}
         {stripNode}
         {noteSheetNode}
         {threadSheetNode}
+        {listSheetNode}
       </>
     ),
     renderPageOverlay: (page) => (
-      <AnnotPageLayer
-        page={page}
-        edits={edits}
-        saved={catalog.saved(page.pageIndex)}
-        runs={catalog.runs(page.pageIndex)}
-        surface={surface}
-        showPins={showPins}
-        preview={previewOf(page.pageIndex)}
-        ensureSaved={ensureSaved}
-        ensureRuns={ensureRuns}
-        onPaintMove={onPaintMove}
-        onPaintEnd={onPaintEnd}
-        onTap={onTap}
-        listenTaps={activeTool === null}
-        onQuietTap={onQuietTap}
-        onNoteAt={onNoteAt}
-        onOpenThread={onOpenThread}
-        openNoteLabel={t('pdfAnnotOpenNote')}
-      />
+      <>
+        <AnnotPageLayer
+          page={page}
+          edits={edits}
+          saved={catalog.saved(page.pageIndex)}
+          runs={catalog.runs(page.pageIndex)}
+          surface={surface}
+          showPins={showPins}
+          preview={previewOf(page.pageIndex)}
+          ensureSaved={ensureSaved}
+          ensureRuns={ensureRuns}
+          onPaintMove={onPaintMove}
+          onPaintEnd={onPaintEnd}
+          onTap={onTap}
+          listenTaps={activeTool === null}
+          onQuietTap={onQuietTap}
+          onNoteAt={onNoteAt}
+          onOpenThread={onOpenThread}
+          openNoteLabel={t('pdfAnnotOpenNote')}
+        />
+        {flash?.pageIndex === page.pageIndex && (
+          <div
+            key={flash.n}
+            className="m-pdf-annot-flash"
+            style={pdfRectToCss(page.geom, flash.rect, page.scale)}
+            data-testid="pdf-annot-list-flash"
+          />
+        )}
+      </>
     ),
   }
 }

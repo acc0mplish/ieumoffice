@@ -26,4 +26,10 @@ export const zhTW = {
   pdfAnnotAuthorPrompt: '你的名字（隨備註一起儲存）',
   pdfAnnotSavedAs: '以「{name}」儲存',
   pdfAnnotChangeAuthor: '變更',
+  pdfAnnotList: '註解清單',
+  pdfAnnotListEmpty: '此文件中沒有螢光筆或便箋',
+  pdfAnnotListArea: '圖片區域',
+  pdfAnnotListLoading: '正在尋找註解…（第 {done}/{total} 頁）',
+  pdfAnnotListLinked: '{kind}上的便箋',
+  pdfAnnotListDelete: '刪除',
 } as const satisfies Record<keyof typeof zh, string>

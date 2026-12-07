@@ -26,4 +26,10 @@ export const ar = {
   pdfAnnotAuthorPrompt: 'اسمك (يُحفظ مع الملاحظة)',
   pdfAnnotSavedAs: 'يُحفظ باسم «{name}»',
   pdfAnnotChangeAuthor: 'تغيير',
+  pdfAnnotList: 'قائمة التعليقات التوضيحية',
+  pdfAnnotListEmpty: 'لا يحتوي هذا المستند على تمييز أو ملاحظات',
+  pdfAnnotListArea: 'منطقة صورة',
+  pdfAnnotListLoading: 'جارٍ البحث عن التعليقات… (الصفحة {done} من {total})',
+  pdfAnnotListLinked: 'ملاحظة على {kind}',
+  pdfAnnotListDelete: 'حذف',
 } as const satisfies Record<keyof typeof zh, string>

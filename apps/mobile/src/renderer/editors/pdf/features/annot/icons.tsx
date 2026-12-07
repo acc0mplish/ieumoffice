@@ -72,3 +72,12 @@ export function IconAnnotEdit(props: IconProps) {
     </SvgIcon>
   )
 }
+
+export function IconAnnotList(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M4 5h16v11h-8l-4 3.5V16H4z" />
+      <path d="M8 8.5h1M11 8.5h5M8 12h1M11 12h5" />
+    </SvgIcon>
+  )
+}

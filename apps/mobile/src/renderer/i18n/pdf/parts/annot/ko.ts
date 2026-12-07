@@ -26,4 +26,10 @@ export const ko = {
   pdfAnnotAuthorPrompt: '이름 (메모에 함께 저장돼요)',
   pdfAnnotSavedAs: '‘{name}’(으)로 저장',
   pdfAnnotChangeAuthor: '바꾸기',
+  pdfAnnotList: '주석 목록',
+  pdfAnnotListEmpty: '이 문서에는 형광펜이나 메모가 없습니다',
+  pdfAnnotListArea: '그림 영역',
+  pdfAnnotListLoading: '주석을 찾는 중… ({done}/{total}쪽)',
+  pdfAnnotListLinked: '{kind}에 단 메모',
+  pdfAnnotListDelete: '지우기',
 } as const satisfies Record<keyof typeof zh, string>

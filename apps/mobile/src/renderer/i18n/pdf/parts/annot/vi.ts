@@ -26,4 +26,10 @@ export const vi = {
   pdfAnnotAuthorPrompt: 'Tên của bạn (lưu cùng ghi chú)',
   pdfAnnotSavedAs: 'Lưu với tên “{name}”',
   pdfAnnotChangeAuthor: 'Đổi',
+  pdfAnnotList: 'Danh sách chú thích',
+  pdfAnnotListEmpty: 'Tài liệu này không có đánh dấu hay ghi chú nào',
+  pdfAnnotListArea: 'Vùng hình ảnh',
+  pdfAnnotListLoading: 'Đang tìm chú thích… (trang {done}/{total})',
+  pdfAnnotListLinked: 'Ghi chú trên {kind}',
+  pdfAnnotListDelete: 'Xóa',
 } as const satisfies Record<keyof typeof zh, string>

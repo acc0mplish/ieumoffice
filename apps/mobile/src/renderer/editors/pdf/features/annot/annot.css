@@ -390,3 +390,131 @@
 .m-pdf-annot-strip-delete {
   color: var(--danger);
 }
+
+/* ── the annotation list sheet (spec 3.7) ── */
+/* Page groups: a heading, then one bordered block of rows (no card per row). */
+.m-pdf-annot-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-6);
+}
+
+.m-pdf-annot-list-filling {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-list-filling .m-pdf-sheet-note {
+  margin: 0;
+}
+
+.m-pdf-annot-list-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+}
+
+.m-pdf-annot-list-block {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--m-radius-card);
+  background: var(--m-surface-raised);
+  overflow: hidden;
+}
+
+.m-pdf-annot-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  padding-inline-end: var(--m-space-2);
+}
+
+.m-pdf-annot-list-row + .m-pdf-annot-list-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.m-pdf-annot-list-go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--m-space-3);
+  min-height: var(--m-row-h);
+  padding: var(--m-space-3) var(--m-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.m-pdf-annot-list-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: calc(var(--m-hit) - var(--m-space-2));
+  height: calc(var(--m-hit) - var(--m-space-2));
+  border-radius: var(--m-radius-control);
+  color: var(--text-primary);
+}
+
+.m-pdf-annot-list-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-half);
+  padding-top: var(--m-space-half);
+}
+
+.m-pdf-annot-list-marked,
+.m-pdf-annot-list-memo {
+  font-size: var(--m-text-body-s);
+  line-height: var(--m-line-body);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.m-pdf-annot-list-marked {
+  color: var(--text-secondary);
+}
+
+.m-pdf-annot-list-meta {
+  font-size: var(--m-text-caption);
+  color: var(--text-secondary);
+}
+
+/* the place a list row led to, marked briefly (ANNOT_LIST_FLASH_MS) */
+.m-pdf-annot-flash {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--m-space-half);
+  background: var(--m-selected-bg);
+  box-shadow: 0 0 0 var(--m-selected-ring-w) var(--m-selected-ring);
+  opacity: 0.8;
+  animation: m-pdf-annot-flash 1600ms var(--m-ease-standard) forwards;
+}
+
+@keyframes m-pdf-annot-flash {
+  0%,
+  60% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-pdf-annot-flash {
+    animation: none;
+  }
+}
