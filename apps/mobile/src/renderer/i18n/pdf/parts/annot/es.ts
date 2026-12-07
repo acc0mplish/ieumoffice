@@ -19,6 +19,8 @@ export const es = {
   pdfAnnotSlotColor: 'Color',
   pdfAnnotAreaNotice: 'Esta página no tiene texto, así que al arrastrar se resalta un rectángulo.',
   pdfAnnotAreaKindNotice: 'Las zonas sin texto se resaltan.',
+  pdfAnnotViewActionDropped:
+    'No se abrió el modo de edición, así que no se marcó nada. Vuelve a tocar.',
   pdfAnnotCloseBar: 'Cerrar',
   pdfAnnotStripLabel: 'Editar marca',
   pdfAnnotStripAuthor: 'Marcado por {name}',

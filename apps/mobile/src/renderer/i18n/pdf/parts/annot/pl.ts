@@ -19,6 +19,8 @@ export const pl = {
   pdfAnnotSlotColor: 'Kolor',
   pdfAnnotAreaNotice: 'Ta strona nie ma tekstu, więc przeciągnięcie zaznacza prostokąt.',
   pdfAnnotAreaKindNotice: 'Miejsca bez tekstu są wyróżniane.',
+  pdfAnnotViewActionDropped:
+    'Tryb edycji się nie włączył, więc nic nie zaznaczono. Stuknij ponownie.',
   pdfAnnotCloseBar: 'Zamknij',
   pdfAnnotStripLabel: 'Edytuj oznaczenie',
   pdfAnnotStripAuthor: 'Oznaczone przez: {name}',

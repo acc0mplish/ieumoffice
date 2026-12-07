@@ -19,6 +19,8 @@ export const ms = {
   pdfAnnotSlotColor: 'Warna',
   pdfAnnotAreaNotice: 'Halaman ini tiada teks, jadi seretan mewarnakan kotak.',
   pdfAnnotAreaKindNotice: 'Kawasan tanpa teks diserlahkan.',
+  pdfAnnotViewActionDropped:
+    'Mod edit tidak dibuka, jadi tiada apa-apa ditanda. Ketik sekali lagi.',
   pdfAnnotCloseBar: 'Tutup',
   pdfAnnotStripLabel: 'Edit tanda',
   pdfAnnotStripAuthor: 'Ditanda oleh {name}',

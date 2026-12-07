@@ -115,10 +115,50 @@ export interface LinkedNoteInput {
   readonly noteColor?: Rgb
 }
 
+const quadsOfMatch = (m: MarkupMatch): number[][] =>
+  'pending' in m ? m.pending.quads : m.saved.quads
+
+/**
+ * The covering markup a note joins when the selection adds no highlight of its own:
+ * one that touches the selection's last line if any, then the one whose last line is
+ * nearest that line, so `findNoteLinks` pairs the note with it on reopen.
+ */
+function pairedCover(
+  covering: readonly MarkupMatch[],
+  selectionLast: readonly number[],
+): number[] | null {
+  const [, sy1, , sy2] = quadToRect([...selectionLast])
+  const selMid = (sy1 + sy2) / 2
+  let best: number[] | null = null
+  let bestScore = Infinity
+  for (const m of covering) {
+    const quads = quadsOfMatch(m)
+    const last = lastLineQuad(quads)
+    if (!last) continue
+    const onLastLine = quads.some((q) => quadsOverlapY(q, selectionLast))
+    const [, y1, , y2] = quadToRect([...last])
+    const score = (onLastLine ? 0 : 1e6) + Math.abs((y1 + y2) / 2 - selMid)
+    if (score < bestScore) {
+      best = last
+      bestScore = score
+    }
+  }
+  return best
+}
+
+/** Whether two quads share some height (the same text line). */
+function quadsOverlapY(a: readonly number[], b: readonly number[]): boolean {
+  const [, ay1, , ay2] = quadToRect([...a])
+  const [, by1, , by2] = quadToRect([...b])
+  return Math.min(ay2, by2) > Math.max(ay1, by1)
+}
+
 /**
  * The ops for one `services.dispatch` (one undo step): a light highlight on the
  * selected text no markup of any type covers yet (none when it is already marked, so
- * no second layer), then the note right of the last selected line.
+ * no second layer), then the note right of the last line of the markup it pairs with:
+ * the new highlight, or else the covering markup (see `pairedCover`), so the pair is
+ * found again on reopen and deleted as one.
  */
 export function linkedNoteOps(input: LinkedNoteInput): Op[] {
   const last = lastLineQuad(input.quads)
@@ -126,10 +166,8 @@ export function linkedNoteOps(input: LinkedNoteInput): Op[] {
   const covering = MARKUP_TYPES.flatMap((type) =>
     overlappingMarkups(input.world, input.pageIndex, type, input.quads),
   )
-  const rest = uncoveredQuads(
-    input.quads,
-    covering.flatMap((m) => ('pending' in m ? m.pending.quads : m.saved.quads)),
-  )
+  const rest = uncoveredQuads(input.quads, covering.flatMap(quadsOfMatch))
+  const anchorLine = (rest.length > 0 ? lastLineQuad(rest) : pairedCover(covering, last)) ?? last
   const ops: Op[] = []
   if (rest.length > 0) {
     const markup: MarkupInput = {
@@ -144,7 +182,7 @@ export function linkedNoteOps(input: LinkedNoteInput): Op[] {
     newNoteOp({
       id: input.noteId,
       pageIndex: input.pageIndex,
-      at: noteAnchorFor(last, input.page, input.runs),
+      at: noteAnchorFor(anchorLine, input.page, input.runs),
       contents: input.contents,
       author: input.author,
       now: input.now,
@@ -159,9 +197,6 @@ export interface NoteLink {
   /** The note thread's root (its replies belong to the pair too). */
   readonly note: NoteThreadItem
 }
-
-const quadsOfMatch = (m: MarkupMatch): number[][] =>
-  'pending' in m ? m.pending.quads : m.saved.quads
 
 /** How well a note sits beside a markup's last line; null when it does not. */
 function linkFit(markup: MarkupMatch, note: NoteThreadItem, slack: number): number | null {

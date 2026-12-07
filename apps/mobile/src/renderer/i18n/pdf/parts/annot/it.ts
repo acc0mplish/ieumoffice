@@ -19,6 +19,8 @@ export const it = {
   pdfAnnotSlotColor: 'Colore',
   pdfAnnotAreaNotice: 'Questa pagina non ha testo, quindi trascinando si evidenzia un riquadro.',
   pdfAnnotAreaKindNotice: 'Le aree senza testo vengono evidenziate.',
+  pdfAnnotViewActionDropped:
+    'La modifica non si è attivata, quindi non è stato segnato nulla. Tocca di nuovo.',
   pdfAnnotCloseBar: 'Chiudi',
   pdfAnnotStripLabel: 'Modifica segno',
   pdfAnnotStripAuthor: 'Segnato da {name}',

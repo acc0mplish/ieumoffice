@@ -19,6 +19,8 @@ export const ja = {
   pdfAnnotSlotColor: '色',
   pdfAnnotAreaNotice: 'このページには文字がないため、四角で塗ります。',
   pdfAnnotAreaKindNotice: '文字のない場所はハイライトで塗ります。',
+  pdfAnnotViewActionDropped:
+    '編集画面に切り替わらなかったため、塗れませんでした。もう一度押してください。',
   pdfAnnotCloseBar: '閉じる',
   pdfAnnotStripLabel: 'マークの編集',
   pdfAnnotStripAuthor: '{name} さんが付けたマーク',

@@ -19,6 +19,8 @@ export const fr = {
   pdfAnnotSlotColor: 'Couleur',
   pdfAnnotAreaNotice: "Cette page n'a pas de texte : un glisser surligne un rectangle.",
   pdfAnnotAreaKindNotice: 'Les zones sans texte sont surlignées.',
+  pdfAnnotViewActionDropped:
+    "Le mode édition ne s'est pas ouvert, rien n'a été marqué. Touchez à nouveau.",
   pdfAnnotCloseBar: 'Fermer',
   pdfAnnotStripLabel: 'Modifier la marque',
   pdfAnnotStripAuthor: 'Marqué par {name}',

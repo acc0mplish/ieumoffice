@@ -19,6 +19,7 @@ export const hi = {
   pdfAnnotSlotColor: 'रंग',
   pdfAnnotAreaNotice: 'इस पेज पर टेक्स्ट नहीं है, इसलिए खींचने पर आयत रंगा जाता है।',
   pdfAnnotAreaKindNotice: 'बिना टेक्स्ट वाली जगहें हाइलाइट की जाती हैं।',
+  pdfAnnotViewActionDropped: 'संपादन मोड नहीं खुला, इसलिए कुछ चिह्नित नहीं हुआ। फिर से टैप करें।',
   pdfAnnotCloseBar: 'बंद करें',
   pdfAnnotStripLabel: 'चिह्न संपादित करें',
   pdfAnnotStripAuthor: '{name} द्वारा लगाया गया चिह्न',

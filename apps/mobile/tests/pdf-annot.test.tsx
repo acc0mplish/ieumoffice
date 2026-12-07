@@ -2185,6 +2185,54 @@ describe('memo windows (spec 3.6)', () => {
     expect(edit.services.getEdits().drawings).toEqual([])
   })
 
+  it('tells when a dropped view-mode [Highlight] was not done; a newer action stays silent', async () => {
+    const dropped = translateMobile('ko', 'pdfAnnotViewActionDropped')
+    expect(dropped).toBe('편집 화면으로 바뀌지 않아 칠하지 못했습니다. 다시 눌러 주세요.')
+    const { doc, edit, toasts } = await startDoc(await textPdf(['Hello world']))
+    const { host, entered } = mountSwitchable(doc, { mode: 'view', deferEnter: true })
+    await holdHello(host)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      act(() => q(host, 'pdf-selection-highlight')!.click())
+      expect(entered).toHaveLength(1)
+      act(() => void vi.advanceTimersByTime(PENDING_VIEW_ACTION_MS - 100))
+      expect(toasts).not.toContain(dropped)
+      act(() => void vi.advanceTimersByTime(200))
+      expect(toasts.filter((m) => m === dropped)).toHaveLength(1)
+      expect(edit.services.getEdits().markups).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+    // a newer action replaces the waiting one without a notice; only the newer one's
+    // own drop is told
+    // (two drops would mean two notices)
+    toasts.length = 0
+    await holdHello(host)
+    act(() => q(host, 'pdf-selection-highlight')!.click())
+    await holdHello(host)
+    act(() => q(host, 'pdf-selection-underline')!.click())
+    expect(entered).toHaveLength(3)
+    await wait(PENDING_VIEW_ACTION_MS + 150)
+    expect(toasts.filter((m) => m === dropped)).toHaveLength(1)
+    expect(edit.services.getEdits().markups).toEqual([])
+  })
+
+  it('says nothing when the waiting view-mode action is dropped by a document reload', async () => {
+    const { doc, edit, toasts } = await startDoc(await textPdf(['Hello world']))
+    const { host } = mountSwitchable(doc, { mode: 'view', deferEnter: true })
+    await holdHello(host)
+    act(() => q(host, 'pdf-selection-highlight')!.click())
+    // a save reloads the document (a new model), which drops the waiting action
+    edit.services.dispatch([
+      { op: 'addMarkup', markup: { pageIndex: 0, type: 'underline', color: GREEN, quads: QUADS } },
+    ])
+    await act(async () => {
+      expect(await edit.services.saveNow()).toBe(true)
+    })
+    await wait(PENDING_VIEW_ACTION_MS + 150)
+    expect(toasts).not.toContain(translateMobile('ko', 'pdfAnnotViewActionDropped'))
+  })
+
   it('still does a view-mode [Highlight] when edit mode comes within the wait', async () => {
     const { doc, edit } = await startDoc(await textPdf(['Hello world']))
     const { host, enterNow } = mountSwitchable(doc, { mode: 'view', deferEnter: true })

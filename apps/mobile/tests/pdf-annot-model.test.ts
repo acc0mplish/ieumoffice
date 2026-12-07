@@ -673,6 +673,74 @@ describe('note link (spec 3.6)', () => {
     expect(opNames(ops)).toEqual(['addDrawing'])
   })
 
+  it('anchors a memo inside a longer highlight at the last line of that highlight, paired', () => {
+    const store = linkStore()
+    // a two-line highlight; the memo selects a few words of its first line only
+    const longer = [q(40, 300), q(40, 250, 380, 396)]
+    expect(
+      store.dispatch([
+        {
+          op: 'addMarkup',
+          markup: { pageIndex: 0, type: 'highlight', color: [...GREEN], quads: longer },
+        },
+      ]).failures,
+    ).toEqual([])
+    const ops = linkedNoteOps({
+      world: world(store.getSnapshot()),
+      pageIndex: 0,
+      quads: [q(60, 120)],
+      noteId: NOTE_ID,
+      contents: 'Inside',
+      author: '',
+      now: 1,
+      page: { pw: 600 },
+    })
+    expect(opNames(ops)).toEqual(['addDrawing'])
+    const at = (ops[0]!.drawing as { at: [number, number] }).at
+    expect(at).toEqual(noteAnchorFor(q(40, 250, 380, 396), { pw: 600 }))
+    expect(store.dispatch(ops).failures).toEqual([])
+    const s = store.getSnapshot()
+    const links = findNoteLinks(
+      s.markups.map((m) => ({ pending: m })),
+      pageThreads(s, 0, []),
+    )
+    expect(links).toHaveLength(1)
+    expect(links[0]!.markup).toEqual({ pending: s.markups[0] })
+    // deleting the pair takes both away
+    expect(store.dispatch(linkedDeleteOps(links[0]!)).failures).toEqual([])
+    expect(store.getSnapshot().markups).toEqual([])
+    expect(store.getSnapshot().drawings).toEqual([])
+  })
+
+  it('anchors a memo at the new light highlight when part of the selection is new', () => {
+    const edits = snapshot({
+      markups: [
+        {
+          id: 'm1',
+          pageIndex: 0,
+          type: 'highlight',
+          color: [...GREEN],
+          quads: [q(40, 200, 380, 396)],
+        },
+      ],
+    })
+    // line 1 is new text, line 2 (the selection's last line) is already marked
+    const ops = linkedNoteOps({
+      world: world(edits),
+      pageIndex: 0,
+      quads: [q(40, 300), q(40, 200, 380, 396)],
+      noteId: NOTE_ID,
+      contents: 'x',
+      author: '',
+      now: 1,
+      page: { pw: 600 },
+    })
+    expect(opNames(ops)).toEqual(['addMarkup', 'addDrawing'])
+    const added = (ops[0]!.markup as MarkupInput).quads
+    const at = (ops[1]!.drawing as { at: [number, number] }).at
+    expect(at).toEqual(noteAnchorFor(added.at(-1)!, { pw: 600 }))
+  })
+
   it('a saved pair deletes the saved highlight and the whole saved thread', () => {
     const marked = savedMarkup({ objNum: 50, quads: [q(40, 200)] })
     const at = noteAnchorFor(q(40, 200), { pw: 600 })

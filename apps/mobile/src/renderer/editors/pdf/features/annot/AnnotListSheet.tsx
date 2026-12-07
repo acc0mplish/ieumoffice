@@ -6,7 +6,7 @@
 // reading stops when it closes (no fixed page cap; a later open goes on where it was).
 // A tap on a row hands it to `onGo` (the feature closes the sheet, scrolls there and
 // marks the place); while editing each row has [Delete] (undo brings it back).
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { EmptyState, IconButton, LinearProgress, iconPx } from '../../../../ds'
 import { Sheet } from '../../../../components/Sheet'
 import type { EditSnapshot, PdfFeatureContext } from '../../edit/types'
@@ -59,17 +59,20 @@ function useListPages(open: boolean, model: PdfOpenedDocument, edits: EditSnapsh
     setPages(new Map())
     setFilling(null)
   }
-  const editsRef = useRef(edits)
-  editsRef.current = edits
+  // the pages to list, in reading order: a page deleted, restored or moved while the
+  // sheet is open starts the reading again, which reuses every page already read
+  const { order, deleted } = edits
+  const wantedKey = useMemo(
+    () => (order ?? model.pages.map((_, i) => i)).filter((p) => !deleted.has(p)).join(','),
+    [order, deleted, model],
+  )
 
   useEffect(() => {
     if (!open) {
       setFilling(null)
       return
     }
-    const { order, deleted } = editsRef.current
-    const all = order ?? model.pages.map((_, i) => i)
-    const wanted = all.filter((p) => !deleted.has(p))
+    const wanted = wantedKey === '' ? [] : wantedKey.split(',').map(Number)
     let cancelled = false
     let done = wanted.filter((p) => loader.page(p) !== undefined).length
     const todo = wanted.filter((p) => loader.page(p) === undefined)
@@ -111,7 +114,7 @@ function useListPages(open: boolean, model: PdfOpenedDocument, edits: EditSnapsh
     return () => {
       cancelled = true
     }
-  }, [open, loader, model])
+  }, [open, loader, wantedKey])
 
   return { pages, filling }
 }

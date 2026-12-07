@@ -14,8 +14,8 @@
 // overlap rules, and [Memo] puts a linked memo on the selected text (noteLink.ts).
 // While viewing an editable document, [Highlight] [Underline] [Memo] switch to edit
 // mode first and then do their work once, if editing turns on soon enough
-// (PENDING_VIEW_ACTION_MS). Every change goes through the PC op registry
-// (`services.dispatch`) and only while editing.
+// (PENDING_VIEW_ACTION_MS); when it does not, a short notice says so. Every change
+// goes through the PC op registry (`services.dispatch`) and only while editing.
 //
 // The memo windows (spec 3.6) are small, undimmed sheets above the keyboard, so the
 // marked text stays in view. The author name is asked inside the window until one is
@@ -195,9 +195,17 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     pendingEditThread.current = null
     pendingSelectionWork.current = null
   }, [])
-  const armPending = () => {
+  // a long-press entry dropped by the wait (not by a reload or a newer action) is told:
+  // the press did nothing, so the reader knows to press again
+  const tellDropRef = useRef<() => void>(() => {})
+  tellDropRef.current = () => services.showToast(t('pdfAnnotViewActionDropped'))
+  const armPending = (kind: 'selection' | 'thread') => {
     if (pendingTimer.current !== null) clearTimeout(pendingTimer.current)
-    pendingTimer.current = setTimeout(clearPending, PENDING_VIEW_ACTION_MS)
+    pendingTimer.current = setTimeout(() => {
+      const dropsSelectionWork = kind === 'selection' && pendingSelectionWork.current !== null
+      clearPending()
+      if (dropsSelectionWork) tellDropRef.current()
+    }, PENDING_VIEW_ACTION_MS)
   }
   useEffect(() => clearPending, [clearPending])
   // "this page is all but empty of text: boxes" is said once per opened document
@@ -415,7 +423,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
         work,
         sel: { pageIndex: sel.pageIndex, quads: sel.quads.map((q) => [...q]) },
       }
-      armPending()
+      armPending('selection')
       ctx.enterEdit()
     },
   })
@@ -856,7 +864,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
               onClick={() => {
                 // editing turns on a render later; the memo stays open and opens again then
                 pendingEditThread.current = thread
-                armPending()
+                armPending('thread')
                 ctx.enterEdit()
               }}
             >
