@@ -6,6 +6,7 @@
 // the file stay: the PC save code can delete saved markups, notes and polygons only
 // (`AnnotDeleteInput.subtype`), not saved Ink/Square/Circle/Line annotations.
 import './draw.css'
+import { useViewportLayout } from '../../../../shell/useViewportLayout'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DRAW_COLORS, type LocalDrawing } from '../../../../../../../pdf/src/renderer/DrawLayer'
 import { STROKE_WIDTH } from '../../../../../../../pdf/src/renderer/view-config'
@@ -51,6 +52,7 @@ function takeFirstHint(): boolean {
 
 export function useDrawFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   const { editing, toolActive, edits, t } = ctx
+  const { isTablet } = useViewportLayout()
   const active = editing && toolActive
 
   const [tool, setTool] = useState<DrawToolChoice>('ink')
@@ -152,10 +154,11 @@ export function useDrawFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
       }
       if (takeFirstHint()) ctx.services.showToast(t('pdfDrawFirstHint'))
     },
-    // the pen bar takes the edit bar's place instead of stacking on it
+    // the pen bar takes the edit bar's place instead of stacking on it; a wide window
+    // keeps its toolbar under the header, so hiding it there would move the pages
     ...(active
       ? {
-          hideDefaultEditToolbar: true,
+          ...(isTablet ? {} : { hideDefaultEditToolbar: true }),
           stageExtras: (
             <PenBar
               t={t}

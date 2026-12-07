@@ -618,6 +618,22 @@ describe('drawing in the editor', () => {
     expect(layerOf(host)).toBeNull()
   })
 
+  it('keeps the top toolbar on wide windows and adds the pen bar at the bottom of the stage', async () => {
+    const before = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true })
+    try {
+      const { doc } = await startDoc()
+      const host = mountWorkspace(doc)
+      await settle()
+      pressPen(host)
+      // hiding the toolbar under the header would move the pages (spec I1)
+      expect(q('tablet-toolbar')).not.toBeNull()
+      expect(q('pdf-draw-bar')).not.toBeNull()
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: before, configurable: true })
+    }
+  })
+
   it('picks a shape in the small window over the bar, and the shape becomes the [Shape] picture', async () => {
     const { doc, edit } = await startDoc()
     const host = mountWorkspace(doc)

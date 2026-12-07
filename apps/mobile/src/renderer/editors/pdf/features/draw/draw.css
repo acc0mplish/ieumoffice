@@ -81,3 +81,8 @@
 .m-pdf-pen-pop .ds-switch-row {
   padding-inline: 0;
 }
+
+/* a wide window keeps its toolbar under the header; the page chip clears this bar */
+.m-pdf-stage:has(.m-pdf-pen-dock) .ds-page-indicator {
+  margin-bottom: var(--m-toolbar-h);
+}
