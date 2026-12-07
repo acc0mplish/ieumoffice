@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const zhTW = {
   pdfDrawSettings: '筆設定',
-  pdfDrawTool: '工具',
   pdfDrawPen: '筆',
   pdfDrawRect: '矩形',
   pdfDrawEllipse: '橢圓',
   pdfDrawLine: '直線',
   pdfDrawArrow: '箭頭',
   pdfDrawEraser: '橡皮擦',
+  pdfDrawShape: '形狀',
+  pdfDrawBar: '筆工具列',
+  pdfDrawClose: '關閉筆',
+  pdfDrawFirstHint: '單指繪圖，雙指移動畫面',
   pdfDrawColor: '顏色',
   pdfDrawColorRed: '紅色',
   pdfDrawColorYellow: '黃色',

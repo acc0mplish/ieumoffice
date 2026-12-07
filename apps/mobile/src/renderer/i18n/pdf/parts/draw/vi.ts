@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const vi = {
   pdfDrawSettings: 'Cài đặt bút',
-  pdfDrawTool: 'Công cụ',
   pdfDrawPen: 'Bút',
   pdfDrawRect: 'Hình chữ nhật',
   pdfDrawEllipse: 'Hình elip',
   pdfDrawLine: 'Đường thẳng',
   pdfDrawArrow: 'Mũi tên',
   pdfDrawEraser: 'Tẩy',
+  pdfDrawShape: 'Hình',
+  pdfDrawBar: 'Công cụ bút',
+  pdfDrawClose: 'Đóng bút',
+  pdfDrawFirstHint: 'Một ngón tay để vẽ, hai ngón tay để di chuyển màn hình',
   pdfDrawColor: 'Màu',
   pdfDrawColorRed: 'Đỏ',
   pdfDrawColorYellow: 'Vàng',

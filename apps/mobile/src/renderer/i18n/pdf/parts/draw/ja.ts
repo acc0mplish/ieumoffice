@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const ja = {
   pdfDrawSettings: 'ペンの設定',
-  pdfDrawTool: 'ツール',
   pdfDrawPen: 'ペン',
   pdfDrawRect: '四角形',
   pdfDrawEllipse: '楕円',
   pdfDrawLine: '線',
   pdfDrawArrow: '矢印',
   pdfDrawEraser: '消しゴム',
+  pdfDrawShape: '図形',
+  pdfDrawBar: 'ペンツール',
+  pdfDrawClose: 'ペンを閉じる',
+  pdfDrawFirstHint: '1本指で描画、2本指で画面を移動',
   pdfDrawColor: '色',
   pdfDrawColorRed: '赤',
   pdfDrawColorYellow: '黄',

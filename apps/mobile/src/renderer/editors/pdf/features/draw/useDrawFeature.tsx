@@ -1,24 +1,20 @@
-// The "draw" feature (spec 3.5): [Pen] turns the drawing tool on and opens its sheet;
-// pages get a drawing layer; strokes become PC `addDrawing` ops and the eraser
+// The "draw" feature (spec 3.5, 3.8): [Pen] turns the drawing tool on and swaps the edit
+// bar for the pen bar (PenBar.tsx); pages get a drawing layer; strokes become PC `addDrawing` ops and the eraser
 // `removeDrawing` ops, written only through the frame's dispatch in edit mode.
 //
 // The eraser removes drawings that are not saved yet. Strokes and shapes already in
 // the file stay: the PC save code can delete saved markups, notes and polygons only
 // (`AnnotDeleteInput.subtype`), not saved Ink/Square/Circle/Line annotations.
-import { iconPx } from '../../../../ds'
 import './draw.css'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  cssRgb,
-  DRAW_COLORS,
-  type LocalDrawing,
-} from '../../../../../../../pdf/src/renderer/DrawLayer'
+import { DRAW_COLORS, type LocalDrawing } from '../../../../../../../pdf/src/renderer/DrawLayer'
 import { STROKE_WIDTH } from '../../../../../../../pdf/src/renderer/view-config'
 import type { DrawingInput } from '../../../../../../../pdf/src/shared/ipc'
 import type { PdfFeatureChrome, PdfFeatureContext, PdfFeaturePage } from '../../edit/types'
 import { DrawPageLayer } from './DrawPageLayer'
-import { DRAW_TOOL_ENTRIES, DrawSheet } from './DrawSheet'
+import { useBackLayer } from '../../../../shell/backStack'
 import { isStrokeDrawing, type DrawToolChoice, type Rgb } from './drawGeometry'
+import { isShapeTool, PenBar, type DrawShapeChoice, type PenPopover } from './PenBar'
 import {
   createPenInputRouter,
   fingerDrawsWith,
@@ -30,11 +26,35 @@ import {
 
 const NO_DRAWINGS: readonly LocalDrawing[] = []
 
+/** localStorage key: the "one finger draws, two fingers move" notice was shown (device only). */
+export const PEN_FIRST_HINT_KEY = 'ieum-mobile-pdf-pen-first-hint'
+
+function storage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null
+  } catch {
+    return null
+  }
+}
+
+/** True the first time on this device; remembers that it was asked. */
+function takeFirstHint(): boolean {
+  const store = storage()
+  try {
+    if (!store || store.getItem(PEN_FIRST_HINT_KEY)) return false
+    store.setItem(PEN_FIRST_HINT_KEY, '1')
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function useDrawFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   const { editing, toolActive, edits, t } = ctx
   const active = editing && toolActive
 
   const [tool, setTool] = useState<DrawToolChoice>('ink')
+  const [lastShape, setLastShape] = useState<DrawShapeChoice | null>(null)
   const [color, setColor] = useState<Rgb>(DRAW_COLORS[0]!.rgb)
   const [width, setWidth] = useState(STROKE_WIDTH)
   const [prefs, setPrefs] = useState<PenPrefs>(() => loadPenPrefs())
@@ -49,11 +69,23 @@ export function useDrawFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     }),
   )
 
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const sheetShownRef = useRef(false)
+  // the small window over the pen bar; closes on an outside press and on back
+  const [popover, setPopover] = useState<PenPopover>(null)
+  const dockRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    if (!active) setSheetOpen(false)
+    if (!active) setPopover(null)
   }, [active])
+  useBackLayer(active && popover !== null, () => setPopover(null))
+  useEffect(() => {
+    if (popover === null) return
+    const outside = (e: PointerEvent) => {
+      const dock = dockRef.current
+      if (dock && e.target instanceof Node && dock.contains(e.target)) return
+      setPopover(null)
+    }
+    window.addEventListener('pointerdown', outside, true)
+    return () => window.removeEventListener('pointerdown', outside, true)
+  }, [popover])
 
   // a pointer released or cancelled off every page layer must not stay "down"
   useEffect(() => {
@@ -103,54 +135,50 @@ export function useDrawFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
 
   const fingerDraws = fingerDrawsWith(prefs)
   const style = useMemo(() => ({ color, width }), [color, width])
-  const ToolIcon = DRAW_TOOL_ENTRIES[tool].Icon
+
+  const chooseTool = (next: DrawToolChoice) => {
+    setTool(next)
+    setPopover(null)
+    if (isShapeTool(next)) setLastShape(next)
+    // the eraser cannot reach drawings already in the file; say so when it is chosen
+    if (next === 'eraser') ctx.services.showToast(t('pdfDrawEraserHint'))
+  }
 
   return {
     onToolPress: (on) => {
       if (!on) {
-        setSheetOpen(false)
+        setPopover(null)
         return
       }
-      // the sheet opens by itself the first time; the floating button reopens it
-      if (!sheetShownRef.current) {
-        sheetShownRef.current = true
-        setSheetOpen(true)
-      }
+      if (takeFirstHint()) ctx.services.showToast(t('pdfDrawFirstHint'))
     },
-    stageExtras: active ? (
-      <>
-        <button
-          type="button"
-          className="m-pdf-draw-chip"
-          onClick={() => setSheetOpen(true)}
-          aria-label={t('pdfDrawSettings')}
-          title={t('pdfDrawSettings')}
-          data-testid="pdf-draw-settings"
-        >
-          <ToolIcon size={iconPx('m')} />
-          {tool !== 'eraser' && (
-            <span
-              className="m-pdf-draw-swatch-dot"
-              // document color, shown as it will be drawn
-              style={{ background: cssRgb(color) }}
+    // the pen bar takes the edit bar's place instead of stacking on it
+    ...(active
+      ? {
+          hideDefaultEditToolbar: true,
+          stageExtras: (
+            <PenBar
+              t={t}
+              tool={tool}
+              lastShape={lastShape}
+              color={color}
+              width={width}
+              fingerDraws={prefs.fingerDraws}
+              popover={popover}
+              dockRef={dockRef}
+              onTool={chooseTool}
+              onPopover={setPopover}
+              onColor={setColor}
+              onWidth={setWidth}
+              onFingerDraws={(on) => router.setFingerDraws(on)}
+              onClose={() => {
+                setPopover(null)
+                ctx.setActiveTool(null)
+              }}
             />
-          )}
-        </button>
-        <DrawSheet
-          open={sheetOpen}
-          t={t}
-          tool={tool}
-          color={color}
-          width={width}
-          fingerDraws={prefs.fingerDraws}
-          onTool={setTool}
-          onColor={setColor}
-          onWidth={setWidth}
-          onFingerDraws={(on) => router.setFingerDraws(on)}
-          onClose={() => setSheetOpen(false)}
-        />
-      </>
-    ) : undefined,
+          ),
+        }
+      : {}),
     renderPageOverlay: (page: PdfFeaturePage) => {
       const drawings = byPage.get(page.pageIndex) ?? NO_DRAWINGS
       // a page marked for deletion takes no new drawings (the PC op would refuse them)

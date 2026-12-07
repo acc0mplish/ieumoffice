@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const ms = {
   pdfDrawSettings: 'Tetapan pen',
-  pdfDrawTool: 'Alat',
   pdfDrawPen: 'Pen',
   pdfDrawRect: 'Segi empat',
   pdfDrawEllipse: 'Elips',
   pdfDrawLine: 'Garisan',
   pdfDrawArrow: 'Anak panah',
   pdfDrawEraser: 'Pemadam',
+  pdfDrawShape: 'Bentuk',
+  pdfDrawBar: 'Alat pen',
+  pdfDrawClose: 'Tutup pen',
+  pdfDrawFirstHint: 'Satu jari melukis, dua jari mengalihkan paparan',
   pdfDrawColor: 'Warna',
   pdfDrawColorRed: 'Merah',
   pdfDrawColorYellow: 'Kuning',

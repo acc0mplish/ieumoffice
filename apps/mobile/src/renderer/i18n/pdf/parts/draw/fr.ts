@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const fr = {
   pdfDrawSettings: 'Réglages du stylet',
-  pdfDrawTool: 'Outil',
   pdfDrawPen: 'Stylet',
   pdfDrawRect: 'Rectangle',
   pdfDrawEllipse: 'Ellipse',
   pdfDrawLine: 'Ligne',
   pdfDrawArrow: 'Flèche',
   pdfDrawEraser: 'Gomme',
+  pdfDrawShape: 'Forme',
+  pdfDrawBar: 'Outils du stylet',
+  pdfDrawClose: 'Fermer le stylet',
+  pdfDrawFirstHint: 'Un doigt dessine, deux doigts déplacent la vue',
   pdfDrawColor: 'Couleur',
   pdfDrawColorRed: 'Rouge',
   pdfDrawColorYellow: 'Jaune',

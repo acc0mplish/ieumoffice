@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const he = {
   pdfDrawSettings: 'הגדרות עט',
-  pdfDrawTool: 'כלי',
   pdfDrawPen: 'עט',
   pdfDrawRect: 'מלבן',
   pdfDrawEllipse: 'אליפסה',
   pdfDrawLine: 'קו',
   pdfDrawArrow: 'חץ',
   pdfDrawEraser: 'מחק',
+  pdfDrawShape: 'צורה',
+  pdfDrawBar: 'כלי עט',
+  pdfDrawClose: 'סגירת העט',
+  pdfDrawFirstHint: 'אצבע אחת מציירת, שתי אצבעות מזיזות את התצוגה',
   pdfDrawColor: 'צבע',
   pdfDrawColorRed: 'אדום',
   pdfDrawColorYellow: 'צהוב',

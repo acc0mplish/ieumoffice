@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const cs = {
   pdfDrawSettings: 'Nastavení pera',
-  pdfDrawTool: 'Nástroj',
   pdfDrawPen: 'Pero',
   pdfDrawRect: 'Obdélník',
   pdfDrawEllipse: 'Elipsa',
   pdfDrawLine: 'Čára',
   pdfDrawArrow: 'Šipka',
   pdfDrawEraser: 'Guma',
+  pdfDrawShape: 'Tvar',
+  pdfDrawBar: 'Nástroje pera',
+  pdfDrawClose: 'Zavřít pero',
+  pdfDrawFirstHint: 'Jeden prst kreslí, dvěma prsty posouváte zobrazení',
   pdfDrawColor: 'Barva',
   pdfDrawColorRed: 'Červená',
   pdfDrawColorYellow: 'Žlutá',

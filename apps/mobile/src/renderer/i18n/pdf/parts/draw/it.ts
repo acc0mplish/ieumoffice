@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const it = {
   pdfDrawSettings: 'Impostazioni penna',
-  pdfDrawTool: 'Strumento',
   pdfDrawPen: 'Penna',
   pdfDrawRect: 'Rettangolo',
   pdfDrawEllipse: 'Ellisse',
   pdfDrawLine: 'Linea',
   pdfDrawArrow: 'Freccia',
   pdfDrawEraser: 'Gomma',
+  pdfDrawShape: 'Forma',
+  pdfDrawBar: 'Strumenti penna',
+  pdfDrawClose: 'Chiudi penna',
+  pdfDrawFirstHint: 'Un dito disegna, due dita spostano la vista',
   pdfDrawColor: 'Colore',
   pdfDrawColorRed: 'Rosso',
   pdfDrawColorYellow: 'Giallo',
