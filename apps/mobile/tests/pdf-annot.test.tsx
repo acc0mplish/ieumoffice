@@ -41,11 +41,16 @@ import {
 import type { PdfOpenedDocument } from '../src/renderer/editors/pdf/view/model'
 import { openPdfModel } from '../src/renderer/editors/pdf/view/openPdf'
 import { pcUnlockProbe } from '../src/renderer/editors/pdf/view/pcEngineHooks'
-import { noteAnchorFor } from '../src/renderer/editors/pdf/features/annot/noteLink'
+import { MARKUP_COLORS } from '../../pdf/src/renderer/annotations'
+import {
+  NOTE_LINK_HIGHLIGHT,
+  noteAnchorFor,
+} from '../src/renderer/editors/pdf/features/annot/noteLink'
 import { swallowPressClick } from '../src/renderer/editors/pdf/features/annot/pressClickGuard'
 import { closestPaletteColor } from '../src/renderer/editors/pdf/features/annot/penSlots'
 import {
   AREA_KIND_NOTICE_KEY,
+  PEN_SLOT_LAST_BY_KIND_KEY,
   PEN_SLOT_SELECTED_KEY,
   PEN_SLOTS_KEY,
 } from '../src/renderer/editors/pdf/features/annot/prefs'
@@ -235,6 +240,58 @@ function mountWorkspace(
     )
   })
   return host
+}
+
+/** The Workspace with a working [Edit]: the frame switches the mode as the app does. */
+function mountSwitchable(
+  doc: PdfEditDocument,
+  options: { mode?: 'view' | 'edit'; canEdit?: boolean } = {},
+) {
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  roots.push({ root, host })
+  const Workspace = doc.Workspace
+  const canEdit = options.canEdit ?? true
+  const entered: number[] = []
+  function Frame() {
+    const [mode, setMode] = useState<'view' | 'edit'>(options.mode ?? 'edit')
+    return (
+      <BackStackProvider>
+        <MobileLocaleProvider lang="ko">
+          <Workspace
+            frame={{
+              docTitle: 'sample.pdf',
+              docFormat: 'pdf' as const,
+              saveState: 'saved' as const,
+              mode,
+              canEdit,
+              aiEnabled: false,
+              noticeBanner: null,
+              onBack: () => {},
+              onEnterEdit: () => {
+                entered.push(1)
+                setMode('edit')
+              },
+              onDone: () => setMode('view'),
+              onExitEdit: () => setMode('view'),
+              onSave: () => {},
+              onSaveAs: () => {},
+              onShare: () => {},
+              onOpenBackups: () => {},
+              aiPanelContent: null,
+            }}
+            mode={mode}
+            canEdit={canEdit}
+            lang="ko"
+            theme="dark"
+          />
+        </MobileLocaleProvider>
+      </BackStackProvider>
+    )
+  }
+  act(() => root.render(<Frame />))
+  return { host, entered }
 }
 
 async function settle(until: () => boolean, tries = 200): Promise<void> {
@@ -1429,58 +1486,6 @@ describe('tapping a markup: the edit strip and the read-only memo', () => {
     return q(document, 'pdf-annot-strip')!
   }
 
-  /** The Workspace with a working [Edit]: the frame switches the mode as the app does. */
-  function mountSwitchable(
-    doc: PdfEditDocument,
-    options: { mode?: 'view' | 'edit'; canEdit?: boolean } = {},
-  ) {
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-    const root = createRoot(host)
-    roots.push({ root, host })
-    const Workspace = doc.Workspace
-    const canEdit = options.canEdit ?? true
-    const entered: number[] = []
-    function Frame() {
-      const [mode, setMode] = useState<'view' | 'edit'>(options.mode ?? 'edit')
-      return (
-        <BackStackProvider>
-          <MobileLocaleProvider lang="ko">
-            <Workspace
-              frame={{
-                docTitle: 'sample.pdf',
-                docFormat: 'pdf' as const,
-                saveState: 'saved' as const,
-                mode,
-                canEdit,
-                aiEnabled: false,
-                noticeBanner: null,
-                onBack: () => {},
-                onEnterEdit: () => {
-                  entered.push(1)
-                  setMode('edit')
-                },
-                onDone: () => setMode('view'),
-                onExitEdit: () => setMode('view'),
-                onSave: () => {},
-                onSaveAs: () => {},
-                onShare: () => {},
-                onOpenBackups: () => {},
-                aiPanelContent: null,
-              }}
-              mode={mode}
-              canEdit={canEdit}
-              lang="ko"
-              theme="dark"
-            />
-          </MobileLocaleProvider>
-        </BackStackProvider>
-      )
-    }
-    act(() => root.render(<Frame />))
-    return { host, entered }
-  }
-
   const highlightOp = (extra: Record<string, unknown> = {}) => ({
     op: 'addMarkup' as const,
     markup: { pageIndex: 0, type: 'highlight' as const, color: YELLOW, quads: QUADS, ...extra },
@@ -1746,4 +1751,206 @@ describe('tapping a markup: the edit strip and the read-only memo', () => {
     expect(q(document, 'pdf-annot-thread-sheet')).toBeNull()
     expect(document.querySelector('.mobile-sheet')).toBeNull()
   })
+})
+
+describe('the long-press menu (spec 3.4)', () => {
+  const SLOT_YELLOW = closestPaletteColor([1, 0.87, 0.35])
+  const SLOT_GREEN = closestPaletteColor([0.486, 0.702, 0.259])
+  const SLOT_RED = closestPaletteColor([0.86, 0.22, 0.18])
+  const SLOT_BLUE = closestPaletteColor([0.169, 0.4, 1])
+
+  /** Holds a finger on "Hello" of page 0 until the menu shows. */
+  async function holdHello(host: HTMLElement) {
+    await settle(() => host.querySelector('.m-pdf-page[data-rendered="true"]') !== null)
+    const page = host.querySelector<HTMLElement>('.m-pdf-page')!
+    const scale = parseFloat(page.style.width) / 400
+    const scroll = q(host, 'pdf-scroll')!
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 400 * scale, 500 * scale)
+    scroll.getBoundingClientRect = page.getBoundingClientRect
+    const x = 60 * scale
+    const y = (500 - 404) * scale
+    const press = (type: string) => {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y })
+      Object.defineProperties(e, {
+        pointerType: { value: 'touch' },
+        pointerId: { value: 3 },
+        isPrimary: { value: true },
+      })
+      act(() => {
+        page.dispatchEvent(e)
+      })
+    }
+    press('pointerdown')
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 500)))
+    press('pointerup')
+    await settle(() => q(host, 'pdf-selection-menu') !== null)
+  }
+
+  const menuItems = (host: HTMLElement) =>
+    Array.from(q(host, 'pdf-selection-menu')!.querySelectorAll<HTMLElement>('button'), (b) =>
+      b.dataset.testid!.replace('pdf-selection-', ''),
+    )
+  const press = (host: HTMLElement, id: string) =>
+    act(() => q(host, `pdf-selection-${id}`)!.click())
+
+  it('editing: one line [Copy][Highlight][Underline][Memo][More]; [More] turns it in place and back', async () => {
+    const { doc } = await startDoc(await textPdf(['Hello world']))
+    const host = mountWorkspace(doc)
+    await holdHello(host)
+    expect(menuItems(host)).toEqual(['copy', 'highlight', 'underline', 'memo', 'more'])
+    const menu = q(host, 'pdf-selection-menu')!
+    expect(menu.textContent).toBe('복사형광펜밑줄메모')
+    expect(q(host, 'pdf-selection-more')!.getAttribute('aria-label')).toBe('더보기')
+    expect(menu.querySelector('.ds-selection-menu-row')).toBeNull()
+
+    press(host, 'more')
+    expect(menuItems(host)).toEqual(['back', 'all', 'strikeout', 'squiggly', 'edit', 'delete'])
+    expect(q(host, 'pdf-selection-menu')!.textContent).toBe(
+      '모두 선택취소선물결 밑줄글자 고치기글자 지우기',
+    )
+    expect(q(host, 'pdf-selection-back')!.getAttribute('aria-label')).toBe('뒤로')
+    // no general [Permanent redaction] outside the redaction tool
+    expect(q(host, 'pdf-selection-redact')).toBeNull()
+
+    press(host, 'back')
+    expect(menuItems(host)).toEqual(['copy', 'highlight', 'underline', 'memo', 'more'])
+  })
+
+  it('paints each type in the color of the slot last chosen for it, else its first slot, else the default', async () => {
+    window.localStorage.setItem(PEN_SLOT_LAST_BY_KIND_KEY, JSON.stringify({ highlight: 1 }))
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const host = mountWorkspace(doc)
+    const typeColor = (type: string) =>
+      edit.services.getEdits().markups.find((m) => m.type === type)?.color
+    const paint = async (id: string, more: boolean) => {
+      await holdHello(host)
+      if (more) press(host, 'more')
+      press(host, id)
+      await settle(() => typeColor(id) !== undefined)
+    }
+    await paint('highlight', false)
+    expect(typeColor('highlight')).toEqual(SLOT_GREEN) // last chosen
+    await paint('underline', false)
+    expect(typeColor('underline')).toEqual(SLOT_RED) // first underline slot
+    await paint('strikeout', true)
+    expect(typeColor('strikeout')).toEqual(SLOT_BLUE)
+    await paint('squiggly', true)
+    expect(typeColor('squiggly')).toEqual([...MARKUP_COLORS.squiggly]) // no squiggly slot
+    expect(edit.services.getEdits().markups).toHaveLength(4)
+  })
+
+  it('never removes: the same type and color again keeps the one mark', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const host = mountWorkspace(doc)
+    await holdHello(host)
+    press(host, 'highlight')
+    await settle(() => edit.services.getEdits().markups.length === 1)
+    const first = edit.services.getEdits().markups[0]!
+    expect(first.color).toEqual(SLOT_YELLOW)
+    await holdHello(host)
+    press(host, 'highlight')
+    await wait(100)
+    expect(edit.services.getEdits().markups).toEqual([first])
+  })
+
+  it('[Memo] opens the new-memo window and adds a light highlight and the memo in one step', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const host = mountWorkspace(doc)
+    await holdHello(host)
+    press(host, 'memo')
+    await settle(() => q(document, 'pdf-annot-note-text') !== null)
+    typeNote('On hello')
+    act(() => q(document, 'pdf-annot-note-add')!.click())
+    const edits = edit.services.getEdits()
+    expect(edits.markups).toEqual([
+      expect.objectContaining({ type: 'highlight', color: NOTE_LINK_HIGHLIGHT }),
+    ])
+    expect(edits.drawings).toEqual([
+      expect.objectContaining({
+        input: expect.objectContaining({ kind: 'note', contents: 'On hello' }),
+      }),
+    ])
+    await act(async () => edit.store.undo())
+    expect(edit.services.getEdits().markups).toEqual([])
+    expect(edit.services.getEdits().drawings).toEqual([])
+  })
+
+  it('viewing: [Copy][Highlight][Underline][Memo][More], and [More] holds [Select all]', async () => {
+    const { doc } = await startDoc(await textPdf(['Hello world']))
+    const { host } = mountSwitchable(doc, { mode: 'view' })
+    await holdHello(host)
+    expect(menuItems(host)).toEqual(['copy', 'highlight', 'underline', 'memo', 'more'])
+    press(host, 'more')
+    expect(menuItems(host)).toEqual(['back', 'all'])
+  })
+
+  it('viewing a document that cannot be edited: [Copy][Select all] only', async () => {
+    const { doc } = await startDoc(await textPdf(['Hello world']))
+    const { host } = mountSwitchable(doc, { mode: 'view', canEdit: false })
+    await holdHello(host)
+    expect(menuItems(host)).toEqual(['copy', 'all'])
+  })
+
+  it.each([
+    ['highlight', SLOT_YELLOW],
+    ['underline', SLOT_RED],
+  ] as const)(
+    'viewing: [%s] enters edit, paints the held text once, and stays in edit with no tool',
+    async (id, color) => {
+      const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+      const { host, entered } = mountSwitchable(doc, { mode: 'view' })
+      await holdHello(host)
+      const above = () => stageItemsAbovePages(host).map((i) => i.testId ?? i.className)
+      const baseline = above()
+      const spy = spyScrollTop(host)
+      const dispatch = vi.spyOn(edit.services, 'dispatch')
+      press(host, id)
+      expect(entered).toHaveLength(1)
+      await settle(() => edit.services.getEdits().markups.length === 1)
+      await wait(100)
+      expect(dispatch).toHaveBeenCalledTimes(1)
+      const [markup] = edit.services.getEdits().markups
+      expect(markup).toMatchObject({ pageIndex: 0, type: id, color })
+      expect(markup!.quads).toHaveLength(1)
+      // edit mode, no tool on, the pages where they were (I1)
+      expect(q(host, 'pdf-tool-highlighter')).not.toBeNull()
+      expect(q(host, 'pdf-tool-highlighter')!.getAttribute('aria-pressed')).toBe('false')
+      expect(q(host, 'pdf-annot-bar')).toBeNull()
+      expect(spy.writes).toEqual([])
+      expect(above()).toEqual(baseline)
+
+      // undo takes back only the paint
+      await act(async () => edit.store.undo())
+      expect(edit.services.getEdits().markups).toEqual([])
+      expect(q(host, 'pdf-tool-highlighter')).not.toBeNull()
+      expect(entered).toHaveLength(1)
+    },
+  )
+
+  it('viewing: [Memo] enters edit and opens the new-memo window for the held text', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const { host, entered } = mountSwitchable(doc, { mode: 'view' })
+    await holdHello(host)
+    press(host, 'memo')
+    expect(entered).toHaveLength(1)
+    await settle(() => q(document, 'pdf-annot-note-text') !== null)
+    typeNote('Viewed')
+    act(() => q(document, 'pdf-annot-note-add')!.click())
+    expect(edit.services.getEdits().markups).toHaveLength(1)
+    expect(edit.services.getEdits().drawings).toHaveLength(1)
+    expect(q(host, 'pdf-tool-highlighter')).not.toBeNull()
+  })
+
+  function typeNote(value: string) {
+    const text = q<HTMLTextAreaElement>(document, 'pdf-annot-note-text')!
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        text,
+        value,
+      )
+      text.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  const wait = (ms: number) => act(async () => new Promise((r) => setTimeout(r, ms)))
 })

@@ -23,4 +23,6 @@ export const fr = {
     'Cette page ne contient pas de texte. Vous pouvez seulement ajouter du texte.',
   pdfTextNoMatch: 'Ce texte ne peut pas être modifié : il est introuvable dans le document.',
   pdfTextOverflow: 'Le texte modifié chevaucherait le texte en dessous. Raccourcissez-le.',
+  pdfTextSelectionEdit: 'Modifier le texte',
+  pdfTextSelectionDelete: 'Supprimer le texte',
 } as const satisfies Record<keyof typeof zh, string>

@@ -21,4 +21,6 @@ export const vi = {
   pdfTextScannedPage: 'Trang này không có chữ. Bạn chỉ có thể thêm chữ mới.',
   pdfTextNoMatch: 'Không thể sửa đoạn chữ này: không tìm thấy trong tài liệu.',
   pdfTextOverflow: 'Chữ đã sửa sẽ đè lên chữ bên dưới. Hãy rút ngắn lại.',
+  pdfTextSelectionEdit: 'Sửa chữ',
+  pdfTextSelectionDelete: 'Xóa chữ',
 } as const satisfies Record<keyof typeof zh, string>

@@ -22,4 +22,6 @@ export const hi = {
   pdfTextScannedPage: 'इस पेज पर कोई टेक्स्ट नहीं है। आप केवल नया टेक्स्ट जोड़ सकते हैं।',
   pdfTextNoMatch: 'यह टेक्स्ट संपादित नहीं हो सकता: यह दस्तावेज़ में नहीं मिला।',
   pdfTextOverflow: 'संपादित टेक्स्ट नीचे के टेक्स्ट पर चढ़ जाएगा। कृपया इसे छोटा करें।',
+  pdfTextSelectionEdit: 'टेक्स्ट बदलें',
+  pdfTextSelectionDelete: 'टेक्स्ट हटाएँ',
 } as const satisfies Record<keyof typeof zh, string>

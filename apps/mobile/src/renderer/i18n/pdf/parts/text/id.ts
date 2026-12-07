@@ -21,4 +21,6 @@ export const id = {
   pdfTextScannedPage: 'Halaman ini tidak memiliki teks. Anda hanya dapat menambah teks baru.',
   pdfTextNoMatch: 'Teks ini tidak dapat diedit: tidak ditemukan di dokumen.',
   pdfTextOverflow: 'Teks yang diedit akan menimpa teks di bawahnya. Perpendek teksnya.',
+  pdfTextSelectionEdit: 'Edit teks',
+  pdfTextSelectionDelete: 'Hapus teks',
 } as const satisfies Record<keyof typeof zh, string>

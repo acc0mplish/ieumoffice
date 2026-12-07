@@ -28,7 +28,35 @@ export interface PdfSelectedText {
 export interface PdfSelectionAction {
   readonly id: string
   readonly label: string
+  /** Listed behind the menu's [More] instead of on its first line. */
+  readonly more?: boolean
   run(selection: PdfSelectedText): void | Promise<void>
+}
+
+/** Space kept between the menu and the selected text, and from the layer's edges (px). */
+const MENU_GAP = 8
+/** Room left under the selection for the drop-shaped handles (px). */
+const HANDLE_ROOM = 28
+
+/**
+ * The menu's top edge in the layer: above the selected text when it fits there, else
+ * under it (past the handles) when that fits above `bottomReserve`, else on whichever
+ * side has more room. It never covers the text unless neither side has any room.
+ */
+export function selectionMenuTop(
+  edges: { readonly top: number; readonly bottom: number },
+  height: number,
+  menuHeight: number,
+  bottomReserve = 0,
+): number {
+  const floor = height - bottomReserve - MENU_GAP - menuHeight
+  const above = edges.top - MENU_GAP - menuHeight
+  const below = edges.bottom + HANDLE_ROOM
+  if (above >= MENU_GAP) return above
+  if (below <= floor) return below
+  const roomAbove = edges.top - MENU_GAP
+  const roomBelow = floor + menuHeight - edges.bottom
+  return Math.max(MENU_GAP, Math.min(floor, roomAbove >= roomBelow ? above : below))
 }
 
 const words =

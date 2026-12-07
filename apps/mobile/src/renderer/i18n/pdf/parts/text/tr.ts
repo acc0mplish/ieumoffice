@@ -21,4 +21,6 @@ export const tr = {
   pdfTextScannedPage: 'Bu sayfada metin yok. Yalnızca yeni metin ekleyebilirsiniz.',
   pdfTextNoMatch: 'Bu metin düzenlenemez: belgede bulunamadı.',
   pdfTextOverflow: 'Düzenlenen metin alttaki metnin üzerine taşar. Lütfen kısaltın.',
+  pdfTextSelectionEdit: 'Metni düzenle',
+  pdfTextSelectionDelete: 'Metni sil',
 } as const satisfies Record<keyof typeof zh, string>

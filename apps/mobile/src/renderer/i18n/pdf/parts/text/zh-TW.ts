@@ -21,4 +21,6 @@ export const zhTW = {
   pdfTextScannedPage: '此頁沒有文字。只能新增文字。',
   pdfTextNoMatch: '無法修改此文字：在文件中找不到它。',
   pdfTextOverflow: '修改後的文字會與下方內容重疊，請縮短文字。',
+  pdfTextSelectionEdit: '修改文字',
+  pdfTextSelectionDelete: '刪除文字',
 } as const satisfies Record<keyof typeof zh, string>
