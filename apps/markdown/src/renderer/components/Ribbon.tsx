@@ -46,6 +46,7 @@ import {
   IconSearch,
   IconEyeOff,
   IconSourceCode,
+  IconSplit,
   IconBacklinks,
   IconBlockLink,
   IconTag,
@@ -76,6 +77,9 @@ interface Props {
   /** the markdown source view, distinct from the .txt/.json `sourceMode` */
   sourceViewOpen: boolean
   onToggleSource: () => void
+  /** 창 나누기 (decision 0228): one document in two panes */
+  splitOpen: boolean
+  onToggleSplit: () => void
   outlineOpen: boolean
   onToggleOutline: () => void
   backlinksOpen: boolean
@@ -364,6 +368,8 @@ export function Ribbon({
   onToggleFrontmatter,
   sourceViewOpen,
   onToggleSource,
+  splitOpen,
+  onToggleSplit,
   outlineOpen,
   onToggleOutline,
   backlinksOpen,
@@ -500,6 +506,19 @@ export function Ribbon({
             onClick={onToggleSource}
           >
             <IconSourceCode size={ICON} />
+          </IconBtn>
+        ),
+      },
+      {
+        key: 'split',
+        node: (
+          <IconBtn
+            title={t('splitWindow')}
+            active={splitOpen}
+            disabled={disabled || sourceViewOpen}
+            onClick={onToggleSplit}
+          >
+            <IconSplit size={ICON} />
           </IconBtn>
         ),
       },

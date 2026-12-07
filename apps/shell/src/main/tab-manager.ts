@@ -86,7 +86,7 @@ import {
   type FilePanelChoice,
 } from '../shared/file-panel-api'
 import {
-  LIVE_SPLIT_KINDS,
+  splitsInEditor,
   type SplitDropIntent,
   type SplitOrientation,
   type SplitPaneRole,
@@ -1725,7 +1725,7 @@ export class TabManager {
    */
   splitInEditor(tabId: string, orientation: SplitOrientation): boolean {
     const tab = this.tabById(tabId)
-    if (!tab || !tab.view || tab.present || !LIVE_SPLIT_KINDS.has(tab.kind)) return false
+    if (!tab || !tab.view || tab.present || !splitsInEditor(tab.kind, tab.filePath)) return false
     this.activateTab(tabId)
     tab.view.webContents.send(SPLIT_PANE_CHANNELS.documentSplit, orientation)
     return true
