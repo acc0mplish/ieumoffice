@@ -13,8 +13,13 @@
 // the color of the slot last chosen for that type (penSlots.colorForKind) by the same
 // overlap rules, and [Memo] puts a linked memo on the selected text (noteLink.ts).
 // While viewing an editable document, [Highlight] [Underline] [Memo] switch to edit
-// mode first and then do their work once. Every change goes through the PC op registry
+// mode first and then do their work once, if editing turns on soon enough
+// (PENDING_VIEW_ACTION_MS). Every change goes through the PC op registry
 // (`services.dispatch`) and only while editing.
+//
+// The memo windows (spec 3.6) are small, undimmed sheets above the keyboard, so the
+// marked text stays in view. The author name is asked inside the window until one is
+// remembered on the device; after that one line says "Saved as <name>" with [Change].
 import { Button, iconPx } from '../../../../ds'
 import './annot.css'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
@@ -24,7 +29,7 @@ import {
   flattenThread,
   type NoteThreadItem,
 } from '../../../../../../../pdf/src/renderer/note-threads'
-import type { MarkupType } from '../../../../../../../pdf/src/shared/ipc'
+import type { MarkupInput, MarkupType } from '../../../../../../../pdf/src/shared/ipc'
 import { sameColor, type Rgb } from '../../../../../../../pdf/src/renderer/selection-colors'
 import { Sheet } from '../../../../components/Sheet'
 import { useViewportLayout } from '../../../../shell/useViewportLayout'
@@ -37,6 +42,7 @@ import {
   type PlaceInStage,
 } from './AnnotPageLayer'
 import { areaHighlightInput, areaKindNotice } from './areaHighlight'
+import { shownAuthor } from './authorName'
 import { createAnnotCatalog, readSubjects } from './catalog'
 import { HighlighterBar } from './HighlighterBar'
 import { IconAnnotEdit } from './icons'
@@ -58,6 +64,7 @@ import {
   linkedDeleteOps,
   linkedNoteOps,
   noteAnchorFor,
+  NOTE_LINK_HIGHLIGHT,
   type NoteLink,
 } from './noteLink'
 import { newNoteOp, noteDeleteOps, noteEditOps, pageThreads, replyOp } from './noteOps'
@@ -75,6 +82,12 @@ import {
   savePenSlots,
   saveSelectedPenSlot,
 } from './prefs'
+
+/**
+ * How long (ms) a view-mode action waits for edit mode after asking for it; later, it
+ * is dropped rather than done out of the blue. Tunable.
+ */
+export const PENDING_VIEW_ACTION_MS = 1500
 
 interface MarkupSelection {
   readonly pageIndex: number
@@ -145,7 +158,10 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   const [thread, setThread] = useState<{ pageIndex: number; rootKey: string } | null>(null)
   const [savedAuthor, setSavedAuthor] = useState(loadAuthor)
   const [author, setAuthor] = useState(savedAuthor)
+  // the name field is open: no name remembered yet, or [Change] was pressed
+  const [changingAuthor, setChangingAuthor] = useState(false)
   const [text, setText] = useState('')
+  const textRef = useRef<HTMLTextAreaElement>(null)
   const [editingItem, setEditingItem] = useState<string | null>(null)
 
   const editingRef = useRef(editing)
@@ -156,6 +172,19 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   // clears the selection: done once when editing is on
   const pendingSelectionWork = useRef<{ work: SelectionWork; sel: MarkupSelection } | null>(null)
   const doSelectionWorkRef = useRef<(work: SelectionWork, sel: MarkupSelection) => void>(() => {})
+  // drops both pending view actions when edit mode is slow to come (or never comes)
+  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearPending = useCallback(() => {
+    if (pendingTimer.current !== null) clearTimeout(pendingTimer.current)
+    pendingTimer.current = null
+    pendingEditThread.current = null
+    pendingSelectionWork.current = null
+  }, [])
+  const armPending = () => {
+    if (pendingTimer.current !== null) clearTimeout(pendingTimer.current)
+    pendingTimer.current = setTimeout(clearPending, PENDING_VIEW_ACTION_MS)
+  }
+  useEffect(() => clearPending, [clearPending])
   // "this page is all but empty of text: boxes" is said once per opened document
   const areaNoticeShown = useRef(false)
 
@@ -180,12 +209,11 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
       return
     }
     const pending = pendingEditThread.current
-    pendingEditThread.current = null
-    if (pending) setThread(pending)
     const work = pendingSelectionWork.current
-    pendingSelectionWork.current = null
+    clearPending()
+    if (pending) setThread(pending)
     if (work) doSelectionWorkRef.current(work.work, work.sel)
-  }, [editing])
+  }, [editing, clearPending])
   // the strip belongs to the no-tool and highlighter states only
   useEffect(() => {
     if (activeTool !== null && activeTool !== 'highlighter') setStrip(null)
@@ -195,8 +223,8 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     setDragged(null)
     setStrip(null)
     setThread(null)
-    pendingSelectionWork.current = null
-  }, [model])
+    clearPending()
+  }, [model, clearPending])
 
   const world = useCallback(
     (): MarkupWorld => ({
@@ -313,19 +341,36 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     await paintPlanned(plan, color)
   }
 
+  /** The memo windows start empty, with the remembered name (asked when there is none). */
+  const resetComposer = () => {
+    setText('')
+    setEditingItem(null)
+    setAuthor(savedAuthor)
+    setChangingAuthor(false)
+  }
+  const resetComposerRef = useRef(resetComposer)
+  resetComposerRef.current = resetComposer
+
+  /** A linked memo's place: right of the text on the last line, in the page margin. */
+  const linkedAnchor = async (
+    pageIndex: number,
+    quads: readonly number[][],
+  ): Promise<[number, number] | null> => {
+    const last = lastLineQuad(quads)
+    if (!last) return null
+    const runs = await catalog.ensureRuns(pageIndex)
+    return noteAnchorFor(last, ctx.pageGeom(pageIndex), runs)
+  }
+
   /** The long-press menu's [Memo]: the new-memo window, then a memo linked to the text. */
   const startLinkedMemo = async (sel: MarkupSelection) => {
-    const last = lastLineQuad(sel.quads)
-    if (!editingRef.current || !last) return
-    // the saved highlights decide whether the memo's light highlight is needed
+    if (!editingRef.current || !lastLineQuad(sel.quads)) return
+    // the saved markups decide whether the memo's light highlight is needed
     await catalog.ensureSaved(sel.pageIndex)
-    if (!editingRef.current || services.getModel() !== model) return
-    setText('')
-    setNoteDraft({
-      pageIndex: sel.pageIndex,
-      at: noteAnchorFor(last, ctx.pageGeom(sel.pageIndex)),
-      quads: sel.quads,
-    })
+    const at = await linkedAnchor(sel.pageIndex, sel.quads)
+    if (!editingRef.current || services.getModel() !== model || !at) return
+    resetComposer()
+    setNoteDraft({ pageIndex: sel.pageIndex, at, quads: sel.quads })
   }
 
   const doSelectionWork = (work: SelectionWork, sel: MarkupSelection) => {
@@ -355,6 +400,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
         work,
         sel: { pageIndex: sel.pageIndex, quads: sel.quads.map((q) => [...q]) },
       }
+      armPending()
       ctx.enterEdit()
     },
   })
@@ -427,32 +473,37 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
       if (editingRef.current) return openStrip(hit, place)
       const link = linkOf(hit)
       if (!link) return false
-      setText('')
-      setEditingItem(null)
+      resetComposerRef.current()
       setThread({ pageIndex, rootKey: link.note.key })
       return true
     },
     [world, openStrip, linkOf],
   )
 
-  // [Memo] places one note, then the tool paints again
+  // [Memo] places one note where the press was (no link), then the tool paints again
   const onNoteAt = useCallback((pageIndex: number, at: [number, number]) => {
     setMemoArmed(false)
-    setText('')
+    resetComposerRef.current()
     setNoteDraft({ pageIndex, at })
   }, [])
 
   const onOpenThread = useCallback((pageIndex: number, rootKey: string) => {
-    setText('')
-    setEditingItem(null)
+    resetComposerRef.current()
     setThread({ pageIndex, rootKey })
   }, [])
 
-  const rememberAuthor = (name: string): string => {
-    const trimmed = name.trim()
+  /**
+   * The name a new comment is written with: the open name field's value (remembered on
+   * the device when not empty; empty leaves the PC default and asks again next time),
+   * else the remembered name.
+   */
+  const rememberAuthor = (): string => {
+    if (savedAuthor && !changingAuthor) return savedAuthor
+    const trimmed = author.trim()
     if (trimmed) {
       saveAuthor(trimmed)
       setSavedAuthor(trimmed)
+      setChangingAuthor(false)
     }
     return trimmed
   }
@@ -461,7 +512,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     const draft = noteDraft
     const contents = text.trim()
     if (!draft || !contents) return
-    const name = rememberAuthor(author)
+    const name = rememberAuthor()
     const ok = dispatch(
       draft.quads
         ? // a memo on selected text: its light highlight and the memo in one step
@@ -474,6 +525,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
             author: name,
             now: Date.now(),
             page: ctx.pageGeom(draft.pageIndex),
+            runs: catalog.runs(draft.pageIndex) ?? [],
           })
         : [
             newNoteOp({
@@ -516,7 +568,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
       setText('')
       return
     }
-    const name = rememberAuthor(author)
+    const name = rememberAuthor()
     if (
       dispatch([
         replyOp({
@@ -580,6 +632,27 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
 
   const slot = slots[selectedSlot]
   const previewOf = (pageIndex: number): AnnotPreview | null => {
+    // the light highlight a new linked memo adds (only where nothing marks the text yet),
+    // shown while its window is open so the chosen text stays marked
+    if (noteDraft?.quads && noteDraft.pageIndex === pageIndex && editing) {
+      const add = linkedNoteOps({
+        world: world(),
+        pageIndex,
+        quads: noteDraft.quads,
+        noteId: 'preview',
+        contents: '',
+        author: '',
+        now: 0,
+        page: ctx.pageGeom(pageIndex),
+      }).find((op) => op.op === 'addMarkup')
+      return add
+        ? {
+            type: 'highlight',
+            color: NOTE_LINK_HIGHLIGHT,
+            quads: (add.markup as MarkupInput).quads,
+          }
+        : null
+    }
     if (!dragged || dragged.pageIndex !== pageIndex || !slot) return null
     return dragged.stroke.kind === 'area'
       ? { type: 'highlight', color: slot.color, quads: [areaQuad(dragged.stroke.rect)] }
@@ -613,11 +686,13 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
           onOpenThread(pageIndex, stripLink.note.key)
           return
         }
-        // a memo beside the markup's last line, linked to it (the markup is already there)
-        const last = lastLineQuad(quadsOf(target))
-        if (!last) return
-        setText('')
-        setNoteDraft({ pageIndex, at: noteAnchorFor(last, ctx.pageGeom(pageIndex)) })
+        // a memo right of the markup's last line, linked to it (the markup is already there)
+        void (async () => {
+          const at = await linkedAnchor(pageIndex, quadsOf(target))
+          if (!editingRef.current || services.getModel() !== model || !at) return
+          resetComposer()
+          setNoteDraft({ pageIndex, at })
+        })()
       }}
       onDelete={() => {
         const target = strip.match
@@ -627,37 +702,66 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     />
   )
 
-  const authorField = (
+  // the name: a field while none is remembered (or [Change] was pressed), else one line
+  const nameOpen = !savedAuthor || changingAuthor
+  const authorField = nameOpen && (
     <input
       className="mobile-input"
       value={author}
       onChange={(event) => setAuthor(event.target.value)}
-      aria-label={t('memoAuthor')}
-      placeholder={t('memoAuthor')}
+      aria-label={t('pdfAnnotAuthorPrompt')}
+      placeholder={t('pdfAnnotAuthorPrompt')}
+      autoComplete="name"
       data-testid="pdf-annot-author"
     />
   )
+  const authorLine = !nameOpen && (
+    <p className="m-pdf-annot-author-line" data-testid="pdf-annot-author-line">
+      <span className="m-pdf-annot-author-name">{t('pdfAnnotSavedAs', { name: savedAuthor })}</span>
+      <span aria-hidden="true">·</span>
+      <button
+        type="button"
+        className="m-pdf-annot-author-change"
+        data-testid="pdf-annot-author-change"
+        onClick={() => {
+          setAuthor(savedAuthor)
+          setChangingAuthor(true)
+        }}
+      >
+        {t('pdfAnnotChangeAuthor')}
+      </button>
+    </p>
+  )
+
+  // the text field takes the focus when a memo window opens, without scrolling anything
+  const noteOpen = noteDraft !== null && editing
+  useEffect(() => {
+    if (noteOpen) textRef.current?.focus({ preventScroll: true })
+  }, [noteOpen, noteDraft])
 
   const noteSheetNode = (
     <Sheet
-      open={noteDraft !== null && editing}
-      title={t('pdfAnnotNewNote')}
+      open={noteOpen}
+      title={t('memoTitle')}
       closeLabel={t('cancel')}
       onClose={() => setNoteDraft(null)}
+      initialDetent="auto"
       testId="pdf-annot-note-sheet"
     >
-      <div className="m-pdf-annot-sheet">
+      <div className="m-pdf-annot-sheet m-pdf-annot-memo">
         {authorField}
         <textarea
+          ref={textRef}
           className="mobile-input m-pdf-annot-text"
           value={text}
           onChange={(event) => setText(event.target.value)}
           aria-label={t('memoPlaceholder')}
           placeholder={t('memoPlaceholder')}
-          rows={3}
+          rows={2}
           data-testid="pdf-annot-note-text"
         />
-        <div className="m-pdf-annot-actions">
+        <div className="m-pdf-annot-memo-foot">
+          {authorLine}
           <Button
             type="button"
             variant="primary"
@@ -665,7 +769,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
             onClick={addNote}
             data-testid="pdf-annot-note-add"
           >
-            {t('memoAdd')}
+            {t('pdfAnnotAddNote')}
           </Button>
         </div>
       </div>
@@ -682,47 +786,50 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
         setThread(null)
         setEditingItem(null)
       }}
+      initialDetent="auto"
       testId="pdf-annot-thread-sheet"
     >
-      <div className="m-pdf-annot-sheet">
+      <div className="m-pdf-annot-sheet m-pdf-annot-memo">
         <ul className="m-pdf-annot-thread">
-          {threadItems.map(({ item, depth }) => (
-            <li
-              key={item.key}
-              className="m-pdf-annot-comment"
-              data-reply={depth > 0 ? 'true' : undefined}
-              data-testid={`pdf-annot-comment-${item.key}`}
-            >
-              <span className="m-pdf-annot-meta">
-                {item.author}
-                {item.timeMs !== null ? ` · ${new Date(item.timeMs).toLocaleDateString()}` : ''}
-              </span>
-              <span className="m-pdf-annot-body">{item.contents}</span>
-              {editing && (
-                <div className="m-pdf-annot-actions">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    data-testid={`pdf-annot-edit-${item.key}`}
-                    onClick={() => {
-                      setEditingItem(item.key)
-                      setText(item.contents)
-                    }}
-                  >
-                    {t('memoEdit')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    data-testid={`pdf-annot-delete-${item.key}`}
-                    onClick={() => deleteItem(item)}
-                  >
-                    {t('memoDelete')}
-                  </Button>
-                </div>
-              )}
-            </li>
-          ))}
+          {threadItems.map(({ item, depth }) => {
+            const who = shownAuthor(item.author)
+            const when = item.timeMs !== null ? new Date(item.timeMs).toLocaleDateString() : null
+            const meta = [who, when].filter((part) => part !== null).join(' · ')
+            return (
+              <li
+                key={item.key}
+                className="m-pdf-annot-comment"
+                data-reply={depth > 0 ? 'true' : undefined}
+                data-testid={`pdf-annot-comment-${item.key}`}
+              >
+                {meta && <span className="m-pdf-annot-meta">{meta}</span>}
+                <span className="m-pdf-annot-body">{item.contents}</span>
+                {editing && (
+                  <div className="m-pdf-annot-actions">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      data-testid={`pdf-annot-edit-${item.key}`}
+                      onClick={() => {
+                        setEditingItem(item.key)
+                        setText(item.contents)
+                      }}
+                    >
+                      {t('memoEdit')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      data-testid={`pdf-annot-delete-${item.key}`}
+                      onClick={() => deleteItem(item)}
+                    >
+                      {t('memoDelete')}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
         {!editing && ctx.canEdit && (
           <div className="m-pdf-annot-actions">
@@ -734,6 +841,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
               onClick={() => {
                 // editing turns on a render later; the memo stays open and opens again then
                 pendingEditThread.current = thread
+                armPending()
                 ctx.enterEdit()
               }}
             >
@@ -757,7 +865,8 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
               rows={2}
               data-testid="pdf-annot-thread-text"
             />
-            <div className="m-pdf-annot-actions">
+            <div className="m-pdf-annot-memo-foot">
+              {editingItem === null && authorLine}
               {editingItem !== null && (
                 <Button
                   type="button"

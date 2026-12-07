@@ -3,7 +3,7 @@
 // the PC rules (same-color pen removes, another color recolors, saved markups are
 // replaced), touch selection over the page text, remembered colors, the author name,
 // and nothing changes outside edit mode.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { act, Fragment, useState } from 'react'
@@ -43,9 +43,12 @@ import { openPdfModel } from '../src/renderer/editors/pdf/view/openPdf'
 import { pcUnlockProbe } from '../src/renderer/editors/pdf/view/pcEngineHooks'
 import { MARKUP_COLORS } from '../../pdf/src/renderer/annotations'
 import {
+  findNoteLinks,
+  lineTextRight,
   NOTE_LINK_HIGHLIGHT,
   noteAnchorFor,
 } from '../src/renderer/editors/pdf/features/annot/noteLink'
+import { PENDING_VIEW_ACTION_MS } from '../src/renderer/editors/pdf/features/annot/useAnnotFeature'
 import { swallowPressClick } from '../src/renderer/editors/pdf/features/annot/pressClickGuard'
 import { closestPaletteColor } from '../src/renderer/editors/pdf/features/annot/penSlots'
 import {
@@ -195,6 +198,13 @@ async function worldOf(edit: PdfEditDocument['editSession']): Promise<MarkupWorl
   return { edits: edit.services.getEdits(), saved: (i) => (i === 0 ? saved.markups : []) }
 }
 
+/** The text runs of page 0, as the feature reads them. */
+async function pageRuns(edit: PdfEditDocument['editSession']) {
+  const page = await edit.getModel().proxy.getPage(1)
+  const content = await page.getTextContent()
+  return textRunsOf(content.items, content.styles as Parameters<typeof textRunsOf>[1])
+}
+
 const roots: { root: Root; host: HTMLElement }[] = []
 function mountWorkspace(
   doc: PdfEditDocument,
@@ -245,7 +255,7 @@ function mountWorkspace(
 /** The Workspace with a working [Edit]: the frame switches the mode as the app does. */
 function mountSwitchable(
   doc: PdfEditDocument,
-  options: { mode?: 'view' | 'edit'; canEdit?: boolean } = {},
+  options: { mode?: 'view' | 'edit'; canEdit?: boolean; deferEnter?: boolean } = {},
 ) {
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -254,8 +264,11 @@ function mountSwitchable(
   const Workspace = doc.Workspace
   const canEdit = options.canEdit ?? true
   const entered: number[] = []
+  // deferEnter: [Edit] is recorded but edit mode starts only on `enterNow()`
+  let setModeNow: (mode: 'view' | 'edit') => void = () => {}
   function Frame() {
     const [mode, setMode] = useState<'view' | 'edit'>(options.mode ?? 'edit')
+    setModeNow = setMode
     return (
       <BackStackProvider>
         <MobileLocaleProvider lang="ko">
@@ -271,7 +284,7 @@ function mountSwitchable(
               onBack: () => {},
               onEnterEdit: () => {
                 entered.push(1)
-                setMode('edit')
+                if (!options.deferEnter) setMode('edit')
               },
               onDone: () => setMode('view'),
               onExitEdit: () => setMode('view'),
@@ -291,7 +304,7 @@ function mountSwitchable(
     )
   }
   act(() => root.render(<Frame />))
-  return { host, entered }
+  return { host, entered, enterNow: () => act(() => setModeNow('edit')) }
 }
 
 async function settle(until: () => boolean, tries = 200): Promise<void> {
@@ -388,6 +401,33 @@ afterEach(async () => {
   for (const model of opened.splice(0)) await model.destroy().catch(() => {})
   vi.restoreAllMocks()
 })
+
+/** Holds a finger on "Hello" of page 0 until the menu shows. */
+async function holdHello(host: HTMLElement) {
+  await settle(() => host.querySelector('.m-pdf-page[data-rendered="true"]') !== null)
+  const page = host.querySelector<HTMLElement>('.m-pdf-page')!
+  const scale = parseFloat(page.style.width) / 400
+  const scroll = q(host, 'pdf-scroll')!
+  page.getBoundingClientRect = () => new DOMRect(0, 0, 400 * scale, 500 * scale)
+  scroll.getBoundingClientRect = page.getBoundingClientRect
+  const x = 60 * scale
+  const y = (500 - 404) * scale
+  const press = (type: string) => {
+    const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y })
+    Object.defineProperties(e, {
+      pointerType: { value: 'touch' },
+      pointerId: { value: 3 },
+      isPrimary: { value: true },
+    })
+    act(() => {
+      page.dispatchEvent(e)
+    })
+  }
+  press('pointerdown')
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 500)))
+  press('pointerup')
+  await settle(() => q(host, 'pdf-selection-menu') !== null)
+}
 
 // ── text selection geometry ─────────────────────────────────────────────────
 
@@ -1168,7 +1208,9 @@ describe('annot feature in the frame', () => {
     pointer(surface, 'pointerdown', 100 * scale, 200 * scale)
     pointer(surface, 'pointerup', 100 * scale, 200 * scale)
     await settle(() => q(document, 'pdf-annot-note-text') !== null)
-    expect(q<HTMLInputElement>(document, 'pdf-annot-author')!.value).toBe('Kim Minji')
+    // a remembered name is one line, not a field
+    expect(q(document, 'pdf-annot-author')).toBeNull()
+    expect(q(document, 'pdf-annot-author-line')!.textContent).toContain('‘Kim Minji’(으)로 저장')
     const text = q<HTMLTextAreaElement>(document, 'pdf-annot-note-text')!
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
@@ -1583,6 +1625,7 @@ describe('tapping a markup: the edit strip and the read-only memo', () => {
     const other = mountSwitchable(second.doc)
     const strip = await openStrip(other.host)
     act(() => q(strip, 'pdf-annot-strip-memo')!.click())
+    await settle(() => q(document, 'pdf-annot-note-text') !== null)
     const text = q<HTMLTextAreaElement>(document, 'pdf-annot-note-text')!
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
@@ -1592,15 +1635,67 @@ describe('tapping a markup: the edit strip and the read-only memo', () => {
       text.dispatchEvent(new Event('input', { bubbles: true }))
     })
     act(() => q(document, 'pdf-annot-note-add')!.click())
+    await settle(() => second.edit.services.getEdits().drawings.length === 1)
     const edits = second.edit.services.getEdits()
     // the markup stays as it was: no light highlight is added under the memo
     expect(edits.markups).toHaveLength(1)
     expect(edits.drawings).toHaveLength(1)
+    const runs = await pageRuns(second.edit)
     expect(edits.drawings[0]!.input).toMatchObject({
       kind: 'note',
       contents: 'Why',
-      at: noteAnchorFor(QUADS[0]!, { pw: 400 }),
+      at: noteAnchorFor(QUADS[0]!, { pw: 400 }, runs),
     })
+  })
+
+  it.each(['underline', 'strikeout'] as const)(
+    'pairs a memo with a saved %s mark: [Open memo], and [Delete] deletes both',
+    async (type) => {
+      const { doc, edit } = await startSavedDoc([
+        {
+          op: 'addMarkup',
+          markup: { pageIndex: 0, type, color: GREEN, quads: QUADS },
+        },
+        linkedNote('n1'),
+      ])
+      const { notes, markups } = await loadSavedAnnots(edit.getModel().proxy, 0)
+      const { host } = mountSwitchable(doc)
+      const strip = await openStrip(host)
+      const memo = q(strip, 'pdf-annot-strip-memo')!
+      await settle(() => memo.dataset.linked === 'true')
+      expect(memo.getAttribute('aria-label')).toBe('메모 열기')
+      act(() => q(strip, 'pdf-annot-strip-delete')!.click())
+      expect(
+        edit.services
+          .getEdits()
+          .annotDeletes.map((d) => d.annot.objNum)
+          .sort(),
+      ).toEqual([markups[0]!.objNum, notes[0]!.objNum].sort())
+    },
+  )
+
+  it('never shows the PC default author (GenOffice) on the strip or in the memo', async () => {
+    // saved with no name on the device: the PC save writes its default /T
+    const { doc } = await startSavedDoc([
+      highlightOp(),
+      newNoteOp({
+        id: 'n1',
+        pageIndex: 0,
+        at: noteAnchorFor(QUADS[0]!, { pw: 400 }),
+        contents: 'Nameless',
+        author: '',
+        now: 5,
+      }),
+    ])
+    const { host } = mountSwitchable(doc)
+    const strip = await openStrip(host)
+    await settle(() => q(strip, 'pdf-annot-strip-memo')!.dataset.linked === 'true')
+    await wait(30)
+    expect(q(strip, 'pdf-annot-strip-author')).toBeNull()
+    act(() => q(strip, 'pdf-annot-strip-memo')!.click())
+    const sheet = q(document, 'pdf-annot-thread-sheet')!
+    expect(sheet.textContent).toContain('Nameless')
+    expect(sheet.textContent).not.toContain('GenOffice')
   })
 
   it('shows who marked a saved markup when the file names them, and nothing otherwise', async () => {
@@ -1758,33 +1853,6 @@ describe('the long-press menu (spec 3.4)', () => {
   const SLOT_GREEN = closestPaletteColor([0.486, 0.702, 0.259])
   const SLOT_RED = closestPaletteColor([0.86, 0.22, 0.18])
   const SLOT_BLUE = closestPaletteColor([0.169, 0.4, 1])
-
-  /** Holds a finger on "Hello" of page 0 until the menu shows. */
-  async function holdHello(host: HTMLElement) {
-    await settle(() => host.querySelector('.m-pdf-page[data-rendered="true"]') !== null)
-    const page = host.querySelector<HTMLElement>('.m-pdf-page')!
-    const scale = parseFloat(page.style.width) / 400
-    const scroll = q(host, 'pdf-scroll')!
-    page.getBoundingClientRect = () => new DOMRect(0, 0, 400 * scale, 500 * scale)
-    scroll.getBoundingClientRect = page.getBoundingClientRect
-    const x = 60 * scale
-    const y = (500 - 404) * scale
-    const press = (type: string) => {
-      const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y })
-      Object.defineProperties(e, {
-        pointerType: { value: 'touch' },
-        pointerId: { value: 3 },
-        isPrimary: { value: true },
-      })
-      act(() => {
-        page.dispatchEvent(e)
-      })
-    }
-    press('pointerdown')
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 500)))
-    press('pointerup')
-    await settle(() => q(host, 'pdf-selection-menu') !== null)
-  }
 
   const menuItems = (host: HTMLElement) =>
     Array.from(q(host, 'pdf-selection-menu')!.querySelectorAll<HTMLElement>('button'), (b) =>
@@ -1953,4 +2021,272 @@ describe('the long-press menu (spec 3.4)', () => {
   }
 
   const wait = (ms: number) => act(async () => new Promise((r) => setTimeout(r, ms)))
+})
+
+// ── the memo windows (spec 3.6) ───────────────────────────────────────────────
+
+describe('memo windows (spec 3.6)', () => {
+  const wait = (ms: number) => act(async () => new Promise((r) => setTimeout(r, ms)))
+
+  function type(testId: string, value: string) {
+    const el = q<HTMLTextAreaElement | HTMLInputElement>(document, testId)!
+    const proto =
+      el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+    act(() => {
+      Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  /** Long-press [Memo] on "Hello" until the new-memo window shows. */
+  async function memoOnHello(host: HTMLElement) {
+    await holdHello(host)
+    act(() => q(host, 'pdf-selection-memo')!.click())
+    await settle(() => q(document, 'pdf-annot-note-text') !== null)
+  }
+
+  it('asks the name once inside the window, then shows "as name" with [Change]', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const host = mountWorkspace(doc)
+    await memoOnHello(host)
+    const field = q<HTMLInputElement>(document, 'pdf-annot-author')!
+    expect(field.placeholder).toBe('이름 (메모에 함께 저장돼요)')
+    expect(q(document, 'pdf-annot-author-line')).toBeNull()
+    // the text field has the focus (the keyboard comes up for it)
+    expect(document.activeElement).toBe(q(document, 'pdf-annot-note-text'))
+    expect(q(document, 'pdf-annot-note-add')!.textContent).toBe('메모 달기')
+    type('pdf-annot-author', ' Kim ')
+    type('pdf-annot-note-text', 'First')
+    act(() => q(document, 'pdf-annot-note-add')!.click())
+    expect(window.localStorage.getItem(MEMO_AUTHOR_KEY)).toBe('Kim')
+    expect(edit.services.getEdits().drawings[0]!.input).toMatchObject({ author: 'Kim' })
+
+    // afterwards: one line, and [Change] opens the field with the name
+    await memoOnHello(host)
+    expect(q(document, 'pdf-annot-author')).toBeNull()
+    expect(q(document, 'pdf-annot-author-line')!.textContent).toBe('‘Kim’(으)로 저장·바꾸기')
+    act(() => q(document, 'pdf-annot-author-change')!.click())
+    expect(q<HTMLInputElement>(document, 'pdf-annot-author')!.value).toBe('Kim')
+    type('pdf-annot-author', 'Lee')
+    type('pdf-annot-note-text', 'Second')
+    act(() => q(document, 'pdf-annot-note-add')!.click())
+    expect(window.localStorage.getItem(MEMO_AUTHOR_KEY)).toBe('Lee')
+    expect(edit.services.getEdits().drawings.at(-1)!.input).toMatchObject({ author: 'Lee' })
+
+    // the name goes into the file as /T of what is saved
+    expect(await edit.services.saveNow()).toBe(true)
+    expect(requests.at(-1)!.annotationAuthor).toBe('Lee')
+  })
+
+  it('keeps asking when the name is left empty; the PC default applies to the file', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const host = mountWorkspace(doc)
+    await memoOnHello(host)
+    type('pdf-annot-note-text', 'No name')
+    act(() => q(document, 'pdf-annot-note-add')!.click())
+    expect(edit.services.getEdits().drawings[0]!.input).not.toHaveProperty('author')
+    expect(window.localStorage.getItem(MEMO_AUTHOR_KEY)).toBeNull()
+    await memoOnHello(host)
+    expect(q(document, 'pdf-annot-author')).not.toBeNull()
+    expect(q(document, 'pdf-annot-author-line')).toBeNull()
+    act(() => q(document, 'pdf-annot-note-sheet')!.click())
+    expect(await edit.services.saveNow()).toBe(true)
+    expect(requests.at(-1)!.annotationAuthor).toBeUndefined()
+  })
+
+  it('marks the text lightly while writing, puts the pin right of the line text, pages still (I1)', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const host = mountWorkspace(doc)
+    await holdHello(host)
+    const above = () => stageItemsAbovePages(host).map((i) => i.testId ?? i.className)
+    const baseline = above()
+    const spy = spyScrollTop(host)
+    act(() => q(host, 'pdf-selection-memo')!.click())
+    await settle(() => q(document, 'pdf-annot-note-text') !== null)
+    // the chosen text stays marked (preview) while the window is open
+    expect(q(host, 'pdf-annot-preview')).not.toBeNull()
+    expect(above()).toEqual(baseline)
+    type('pdf-annot-note-text', 'Margin')
+    act(() => q(document, 'pdf-annot-note-add')!.click())
+    expect(q(document, 'pdf-annot-note-sheet')).toBeNull()
+    expect(q(host, 'pdf-annot-preview')).toBeNull()
+    expect(above()).toEqual(baseline)
+    expect(spy.writes).toEqual([])
+
+    const edits = edit.services.getEdits()
+    expect(edits.markups).toEqual([
+      expect.objectContaining({ type: 'highlight', color: NOTE_LINK_HIGHLIGHT }),
+    ])
+    const note = edits.drawings[0]!
+    const at = (note.input as { at: [number, number] }).at
+    // right of every text run on the line ("Hello world" runs past the chosen "Hello")
+    const runs = await pageRuns(edit)
+    const lineEnd = lineTextRight(edits.markups[0]!.quads[0]!, runs)!
+    expect(lineEnd).toBeGreaterThan(
+      Math.max(...edits.markups[0]!.quads[0]!.filter((_, i) => i % 2 === 0)),
+    )
+    expect(at[0]).toBeGreaterThanOrEqual(lineEnd)
+    await settle(() => q(host, `pdf-annot-pin-P${note.id}`) !== null)
+  })
+
+  it('a memo on text already underlined adds no highlight and pairs with the underline', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    edit.services.dispatch([
+      { op: 'addMarkup', markup: { pageIndex: 0, type: 'underline', color: GREEN, quads: QUADS } },
+    ])
+    const host = mountWorkspace(doc)
+    await memoOnHello(host)
+    expect(q(host, 'pdf-annot-preview')).toBeNull()
+    type('pdf-annot-note-text', 'On underline')
+    act(() => q(document, 'pdf-annot-note-add')!.click())
+    const edits = edit.services.getEdits()
+    expect(edits.markups.map((m) => m.type)).toEqual(['underline'])
+    expect(edits.drawings).toHaveLength(1)
+    const roots = pageThreads(edits, 0, [])
+    const links = findNoteLinks(
+      edits.markups.map((m) => ({ pending: m })),
+      roots,
+    )
+    expect(links).toHaveLength(1)
+    // one undo takes back the memo
+    await act(async () => edit.store.undo())
+    expect(edit.services.getEdits().drawings).toEqual([])
+    expect(edit.services.getEdits().markups).toHaveLength(1)
+  })
+
+  it('the memo window is a small undimmed sheet above the keyboard', () => {
+    const backdrop = cssRule(
+      'features/annot/annot.css',
+      ".mobile-sheet-backdrop[data-testid='pdf-annot-note-sheet']",
+    )
+    expect(backdrop.background).toBe('transparent')
+    expect(
+      cssRule(
+        'features/annot/annot.css',
+        ".mobile-sheet-backdrop[data-testid='pdf-annot-thread-sheet']",
+      ).background,
+    ).toBe('transparent')
+    expect(cssRule('features/annot/annot.css', '.m-pdf-annot-author-change')['min-height']).toBe(
+      'var(--m-hit)',
+    )
+  })
+
+  it('drops a view-mode [Memo] when edit mode does not come within the wait', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const { host, entered, enterNow } = mountSwitchable(doc, { mode: 'view', deferEnter: true })
+    await holdHello(host)
+    act(() => q(host, 'pdf-selection-memo')!.click())
+    expect(entered).toHaveLength(1)
+    await wait(PENDING_VIEW_ACTION_MS + 150)
+    enterNow()
+    await wait(150)
+    expect(q(document, 'pdf-annot-note-sheet')).toBeNull()
+    expect(edit.services.getEdits().markups).toEqual([])
+    expect(edit.services.getEdits().drawings).toEqual([])
+  })
+
+  it('still does a view-mode [Highlight] when edit mode comes within the wait', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    const { host, enterNow } = mountSwitchable(doc, { mode: 'view', deferEnter: true })
+    await holdHello(host)
+    act(() => q(host, 'pdf-selection-highlight')!.click())
+    await wait(PENDING_VIEW_ACTION_MS / 3)
+    enterNow()
+    await settle(() => edit.services.getEdits().markups.length === 1)
+  })
+})
+
+describe('the markup strip keeps full touch targets (DESIGN.md: --m-hit, 8 px apart)', () => {
+  const token = (name: string) => {
+    const tokens = readFileSync(resolve(__dirname, '../src/renderer/styles/m-tokens.css'), 'utf8')
+    return Number(new RegExp(`${name}: (\\d+)px;`).exec(tokens)![1])
+  }
+
+  it('lays the eight colors in two rows of four full hit areas beside the button column', () => {
+    const colors = cssRule('features/annot/annot.css', '.m-pdf-annot-strip-colors')
+    expect(colors['grid-template-columns']).toBe('repeat(4, var(--m-hit))')
+    expect(colors.gap).toBe('var(--m-space-2)')
+    const swatch = cssRule('features/annot/annot.css', '.m-pdf-annot-strip-colors .ds-swatch')
+    expect(swatch['min-width']).toBe('var(--m-hit)')
+    expect(swatch['min-height']).toBe('var(--m-hit)')
+    expect(swatch['max-width']).toBeUndefined()
+    const actions = cssRule('features/annot/annot.css', '.m-pdf-annot-strip-actions')
+    expect(actions.gap).toBe('var(--m-space-2)')
+    const buttons = cssRule('features/annot/annot.css', '.m-pdf-annot-strip-actions .ds-icon-btn')
+    expect(buttons['min-width']).toBe('var(--m-hit)')
+    expect(buttons['min-height']).toBe('var(--m-hit)')
+    const row = cssRule('features/annot/annot.css', '.m-pdf-annot-strip-row')
+    expect(row.gap).toBe('var(--m-space-2)')
+
+    // the whole row fits the narrowest phone: 360 px less the strip's insets and padding
+    const hit = token('--m-hit')
+    const s2 = token('--m-space-2')
+    const s3 = token('--m-space-3')
+    expect(hit).toBe(48)
+    expect(s2).toBeGreaterThanOrEqual(8)
+    const rowWidth = 4 * hit + 3 * s2 + s2 + 1 + s2 + hit
+    expect(rowWidth).toBeLessThanOrEqual(360 - 2 * s2 - 2 * s3 - 2)
+  })
+
+  it('renders the colors and the two buttons in their own groups', async () => {
+    const { doc, edit } = await startDoc(await textPdf(['Hello world']))
+    edit.services.dispatch([
+      { op: 'addMarkup', markup: { pageIndex: 0, type: 'highlight', color: YELLOW, quads: QUADS } },
+    ])
+    const { host } = mountSwitchable(doc)
+    const page = () => host.querySelector<HTMLElement>('.m-pdf-page')!
+    await settle(() => {
+      if (q(document, 'pdf-annot-strip')) return true
+      const scale = parseFloat(page().style.width) / 400
+      const target = page().querySelector('.m-pdf-annot-layer')
+      if (!target) return false
+      for (const t of ['pointerdown', 'pointerup', 'click']) {
+        const e = new MouseEvent(t, {
+          bubbles: true,
+          cancelable: true,
+          clientX: 60 * scale,
+          clientY: (500 - 405) * scale,
+          detail: t === 'click' ? 1 : 0,
+        })
+        Object.defineProperty(e, 'pointerType', { value: 'touch' })
+        act(() => {
+          target.dispatchEvent(e)
+        })
+      }
+      return q(document, 'pdf-annot-strip') !== null
+    })
+    const strip = q(document, 'pdf-annot-strip')!
+    expect(strip.querySelectorAll('.m-pdf-annot-strip-colors .ds-swatch')).toHaveLength(8)
+    const actions = strip.querySelector('.m-pdf-annot-strip-actions')!
+    expect(q(actions, 'pdf-annot-strip-memo')).not.toBeNull()
+    expect(q(actions, 'pdf-annot-strip-delete')).not.toBeNull()
+  })
+})
+
+describe('annot strings', () => {
+  const REMOVED = [
+    'pdfAnnotModeSelect',
+    'pdfAnnotModeNote',
+    'pdfAnnotHintSelect',
+    'pdfAnnotHintNote',
+    'pdfAnnotPen',
+    'pdfAnnotClearSelection',
+    'pdfAnnotNoText',
+    'pdfAnnotNewNote',
+  ]
+
+  it('has no keys left that nothing uses, in any of the 22 languages', () => {
+    const dir = resolve(__dirname, '../src/renderer/i18n/pdf/parts/annot')
+    const files = readdirSync(dir).filter((f) => f.endsWith('.ts'))
+    expect(files).toHaveLength(22)
+    for (const file of files) {
+      const source = readFileSync(join(dir, file), 'utf8')
+      for (const key of REMOVED)
+        expect(source, `${file} ${key}`).not.toMatch(new RegExp(`\\b${key}\\b`))
+      for (const key of ['pdfAnnotAuthorPrompt', 'pdfAnnotSavedAs', 'pdfAnnotChangeAuthor'])
+        expect(source, `${file} ${key}`).toMatch(new RegExp(`\\b${key}:`))
+      expect(source, file).toMatch(/pdfAnnotSavedAs: '[^']*\{name\}[^']*'/)
+    }
+    expect(translateMobile('ko', 'pdfAnnotSavedAs', { name: 'Kim' })).toBe('‘Kim’(으)로 저장')
+  })
 })

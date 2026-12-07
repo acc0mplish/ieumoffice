@@ -1,15 +1,18 @@
 // A note on selected text (spec 3.6): a light highlight and a sticky note made in one
 // batch (one undo step) and handled as one item. The file keeps two annotations, a
-// Highlight and a Text note; the pair is found again by geometry: a note whose middle
-// lies within the height of a highlight's last line, to the right of that line.
+// markup and a Text note; the pair is found again by geometry: a note whose middle
+// lies within the height of a markup's last line (any markup type), to the right of
+// that line. The note sits right of the text on that line, in the page margin, so it
+// never covers the body text.
 import type { MarkupInput } from '../../../../../../../pdf/src/shared/ipc'
 import { quadToRect } from '../../../../../../../pdf/src/renderer/annotations'
 import type { NoteThreadItem } from '../../../../../../../pdf/src/renderer/note-threads'
 import type { Rgb } from '../../../../../../../pdf/src/renderer/selection-colors'
 import type { Op } from '../../edit/types'
-import { deleteMarkupOps, markupTypeOf, type MarkupMatch, type MarkupWorld } from './markupOps'
+import { deleteMarkupOps, MARKUP_TYPES, type MarkupMatch, type MarkupWorld } from './markupOps'
 import { newNoteOp, noteDeleteOps } from './noteOps'
 import { overlappingMarkups, uncoveredQuads } from './paintPlan'
+import { runPdfPoint, type TextRun } from './textRuns'
 
 /** The light highlight under a linked note (tunable). */
 export const NOTE_LINK_HIGHLIGHT: Rgb = [1, 0.95, 0.6]
@@ -49,15 +52,48 @@ export function lastLineQuad(quads: readonly number[][]): number[] | null {
 }
 
 /**
- * Where a linked note goes (its top-left, PDF user space): just right of the last
- * line, vertically centered on it, so it does not cover the text; inside the page's
- * right edge when there is no room in the margin. The right edge is the unrotated
- * PDF-space edge (crop origin + width).
+ * The right end of the text on a line: the largest x of the page's text runs whose box
+ * holds the line's middle height (both columns of a two-column page count, so a note
+ * never lands between them). `null` without runs on that height.
  */
-export function noteAnchorFor(lastQuad: readonly number[], page: NotePageGeom): [number, number] {
+export function lineTextRight(
+  lastQuad: readonly number[],
+  runs: readonly TextRun[],
+): number | null {
+  const [, y1, , y2] = quadToRect([...lastQuad])
+  const mid = (y1 + y2) / 2
+  let right: number | null = null
+  for (const run of runs) {
+    const bottom = run.ascent - run.height
+    const corners = [
+      runPdfPoint(run, 0, bottom),
+      runPdfPoint(run, run.width, bottom),
+      runPdfPoint(run, 0, run.ascent),
+      runPdfPoint(run, run.width, run.ascent),
+    ]
+    const ys = corners.map((c) => c[1])
+    if (mid < Math.min(...ys) || mid > Math.max(...ys)) continue
+    const runRight = Math.max(...corners.map((c) => c[0]))
+    if (right === null || runRight > right) right = runRight
+  }
+  return right
+}
+
+/**
+ * Where a linked note goes (its top-left, PDF user space): right of the text on the
+ * last line (`runs`: the page's text runs; without them, right of the line itself),
+ * vertically centered on it, so it does not cover the text; inside the page's right
+ * edge when there is no room in the margin. The right edge is the unrotated PDF-space
+ * edge (crop origin + width).
+ */
+export function noteAnchorFor(
+  lastQuad: readonly number[],
+  page: NotePageGeom,
+  runs: readonly TextRun[] = [],
+): [number, number] {
   const [, y1, x2, y2] = quadToRect([...lastQuad])
   const right = (page.x0 ?? 0) + page.pw
-  let x = x2 + NOTE_GAP_PT
+  let x = Math.max(x2, lineTextRight(lastQuad, runs) ?? x2) + NOTE_GAP_PT
   if (x + NOTE_WIDTH > right - NOTE_EDGE_INSET_PT) x = right - NOTE_EDGE_INSET_PT - NOTE_WIDTH
   return [x, (y1 + y2) / 2 + NOTE_HEIGHT / 2]
 }
@@ -73,19 +109,23 @@ export interface LinkedNoteInput {
   readonly author: string
   readonly now: number
   readonly page: NotePageGeom
+  /** The page's text runs, so the note goes right of the line's text (noteAnchorFor). */
+  readonly runs?: readonly TextRun[]
   readonly highlightColor?: Rgb
   readonly noteColor?: Rgb
 }
 
 /**
  * The ops for one `services.dispatch` (one undo step): a light highlight on the
- * selected text no highlight covers yet (none when it is already highlighted, so no
- * second layer), then the note beside the last selected line.
+ * selected text no markup of any type covers yet (none when it is already marked, so
+ * no second layer), then the note right of the last selected line.
  */
 export function linkedNoteOps(input: LinkedNoteInput): Op[] {
   const last = lastLineQuad(input.quads)
   if (!last) return []
-  const covering = overlappingMarkups(input.world, input.pageIndex, 'highlight', input.quads)
+  const covering = MARKUP_TYPES.flatMap((type) =>
+    overlappingMarkups(input.world, input.pageIndex, type, input.quads),
+  )
   const rest = uncoveredQuads(
     input.quads,
     covering.flatMap((m) => ('pending' in m ? m.pending.quads : m.saved.quads)),
@@ -104,7 +144,7 @@ export function linkedNoteOps(input: LinkedNoteInput): Op[] {
     newNoteOp({
       id: input.noteId,
       pageIndex: input.pageIndex,
-      at: noteAnchorFor(last, input.page),
+      at: noteAnchorFor(last, input.page, input.runs),
       contents: input.contents,
       author: input.author,
       now: input.now,
@@ -136,18 +176,19 @@ function linkFit(markup: MarkupMatch, note: NoteThreadItem, slack: number): numb
 }
 
 /**
- * Highlight + note pairs of one page: each note root (a plain note, not a commented
- * markup) is paired with at most one highlight and the other way round, closest first.
+ * Markup + note pairs of one page: each note root (a plain note, not a commented
+ * markup) is paired with at most one markup of any type (highlight, underline,
+ * squiggly, strikeout) and the other way round, closest first.
  */
 export function findNoteLinks(
   markups: readonly MarkupMatch[],
   roots: readonly NoteThreadItem[],
   slack = NOTE_LINK_SLACK_PT,
 ): NoteLink[] {
-  const highlights = markups.filter((m) => markupTypeOf(m) === 'highlight')
+  const marks = [...markups]
   const notes = roots.filter((r) => !r.saved || r.saved.type === 'note')
   const candidates: { m: number; n: number; fit: number }[] = []
-  highlights.forEach((markup, m) =>
+  marks.forEach((markup, m) =>
     notes.forEach((note, n) => {
       const fit = linkFit(markup, note, slack)
       if (fit !== null) candidates.push({ m, n, fit })
@@ -161,13 +202,13 @@ export function findNoteLinks(
     if (usedM.has(c.m) || usedN.has(c.n)) continue
     usedM.add(c.m)
     usedN.add(c.n)
-    links.push({ markup: highlights[c.m]!, note: notes[c.n]! })
+    links.push({ markup: marks[c.m]!, note: notes[c.n]! })
   }
   return links
 }
 
 /**
- * Delete a pair as one: the highlight, and the note thread whole (noteOps
+ * Delete a pair as one: the markup, and the note thread whole (noteOps
  * `noteDeleteOps` walks `threadSubtree`, so replies, saved or pending, go too).
  */
 export function linkedDeleteOps(link: NoteLink): Op[] {

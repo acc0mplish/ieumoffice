@@ -1,6 +1,8 @@
 // Pure annotation models for the mobile PDF editor (spec 3.2, 3.4, 3.6, 3.7):
 // overlap painting (invariant I7), the area highlight on sparse pages, pen slots,
 // the highlight + note link, and the annotation list.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MARKUP_COLORS, MARKUP_PALETTE } from '../../pdf/src/renderer/annotations'
 import type { SavedMarkupAnnot } from '../../pdf/src/renderer/edit-state'
@@ -24,6 +26,10 @@ import {
   createAnnotListLoader,
   type AnnotListPage,
 } from '../src/renderer/editors/pdf/features/annot/annotList'
+import {
+  PC_DEFAULT_ANNOT_AUTHOR,
+  shownAuthor,
+} from '../src/renderer/editors/pdf/features/annot/authorName'
 import type { MarkupWorld } from '../src/renderer/editors/pdf/features/annot/markupOps'
 import {
   findNoteLinks,
@@ -587,6 +593,86 @@ describe('note link (spec 3.6)', () => {
     expect(store.getSnapshot().drawings).toHaveLength(2)
   })
 
+  /** One horizontal text run on the line 398..414 (baseline 400), from `x1` to `x2`. */
+  const lineRun = (x1: number, x2: number, y = 400): TextRun => ({
+    str: 'x',
+    x: x1,
+    y,
+    cos: 1,
+    sin: 0,
+    width: x2 - x1,
+    height: 14,
+    ascent: 11.2,
+  })
+
+  const noteAt = (objNum: number, at: [number, number]): SavedNoteAnnot => ({
+    pageIndex: 0,
+    objNum,
+    type: 'note',
+    rect: [at[0], at[1] - 18, at[0] + 20, at[1]],
+    color: null,
+    author: 'Lee',
+    contents: 'Memo',
+    timeMs: null,
+    inReplyTo: null,
+  })
+
+  it('puts the note right of all text on the last line (the page margin), not over it', () => {
+    // the selection ends mid-line at 200; the line's text runs to 380 (two runs)
+    const runs = [lineRun(40, 210), lineRun(214, 380), lineRun(40, 380, 380)]
+    const anchor = noteAnchorFor(q(40, 200), { pw: 600 }, runs)
+    expect(anchor[0]).toBeGreaterThanOrEqual(380)
+    expect(anchor[0] + 20).toBeLessThanOrEqual(600)
+    // the line below (baseline 380) does not push it
+    expect(anchor[0]).toBeLessThan(400)
+    // no margin: inside the page's right edge
+    const full = noteAnchorFor(q(40, 200), { pw: 600 }, [lineRun(40, 598)])
+    expect(full[0] + 20).toBeLessThanOrEqual(600)
+    // a margin note is still found again with its mark on reopen
+    const marked = savedMarkup({ objNum: 70, quads: [q(40, 200)] })
+    const links = findNoteLinks(
+      [{ saved: marked }],
+      pageThreads(snapshot(), 0, [noteAt(71, anchor)]),
+    )
+    expect(links).toHaveLength(1)
+  })
+
+  it.each(['underline', 'squiggly', 'strikeout'] as const)(
+    'links a memo with a %s mark too, and deletes both with the replies',
+    (type) => {
+      const marked = savedMarkup({ objNum: 80, type, quads: [q(40, 200)] })
+      const at = noteAnchorFor(q(40, 200), { pw: 600 })
+      const root = noteAt(81, at)
+      const reply: SavedNoteAnnot = { ...root, objNum: 82, contents: 'Reply', inReplyTo: 81 }
+      const links = findNoteLinks([{ saved: marked }], pageThreads(snapshot(), 0, [root, reply]))
+      expect(links).toHaveLength(1)
+      expect(links[0]!.markup).toEqual({ saved: marked })
+      const deleted = linkedDeleteOps(links[0]!).map(
+        (op) => (op.annot as { objNum: number }).objNum,
+      )
+      expect(deleted.sort()).toEqual([80, 81, 82])
+    },
+  )
+
+  it('adds no light highlight over text another mark type already covers', () => {
+    const edits = snapshot({
+      markups: [
+        { id: 'u1', pageIndex: 0, type: 'underline', color: [...RED], quads: [q(30, 220)] },
+      ],
+    })
+    const ops = linkedNoteOps({
+      world: world(edits),
+      pageIndex: 0,
+      quads: [q(40, 200)],
+      noteId: NOTE_ID,
+      contents: 'x',
+      author: '',
+      now: 1,
+      page: { pw: 600 },
+    })
+    expect(opNames(ops)).toEqual(['addDrawing'])
+  })
+
   it('a saved pair deletes the saved highlight and the whole saved thread', () => {
     const marked = savedMarkup({ objNum: 50, quads: [q(40, 200)] })
     const at = noteAnchorFor(q(40, 200), { pw: 600 })
@@ -808,5 +894,17 @@ describe('annotation list (spec 3.7)', () => {
     const calls = pageCalls
     await loader.load(0)
     expect(pageCalls).toBe(calls)
+  })
+})
+
+describe('author names shown on screen', () => {
+  it('mirrors the PC default author and never shows it', () => {
+    const source = readFileSync(resolve(__dirname, '../../pdf/src/main/save-pdf.ts'), 'utf8')
+    const pc = /const DEFAULT_ANNOT_AUTHOR = '([^']*)'/.exec(source)
+    expect(pc?.[1]).toBe(PC_DEFAULT_ANNOT_AUTHOR)
+    expect(shownAuthor(PC_DEFAULT_ANNOT_AUTHOR)).toBeNull()
+    expect(shownAuthor('')).toBeNull()
+    expect(shownAuthor(undefined)).toBeNull()
+    expect(shownAuthor(' Kim ')).toBe('Kim')
   })
 })
