@@ -20,4 +20,12 @@ export const th = {
   pdfAnnotFailed: 'เปลี่ยนคำอธิบายประกอบไม่ได้',
   pdfAnnotNewNote: 'โน้ตใหม่',
   pdfAnnotReplyPlaceholder: 'เขียนคำตอบ',
+  pdfAnnotSlot: 'ปากกา {n}: {kind}',
+  pdfAnnotSlotSample: 'ก',
+  pdfAnnotSlotEditor: 'เปลี่ยนปากกา {n}',
+  pdfAnnotSlotKind: 'ชนิด',
+  pdfAnnotSlotColor: 'สี',
+  pdfAnnotAreaNotice: 'หน้านี้ไม่มีข้อความ การลากจึงระบายเป็นกรอบสี่เหลี่ยม',
+  pdfAnnotAreaKindNotice: 'ส่วนที่ไม่มีข้อความจะระบายด้วยไฮไลต์',
+  pdfAnnotCloseBar: 'ปิด',
 } as const satisfies Record<keyof typeof zh, string>

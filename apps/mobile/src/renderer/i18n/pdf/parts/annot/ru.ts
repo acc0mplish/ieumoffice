@@ -20,4 +20,12 @@ export const ru = {
   pdfAnnotFailed: 'Не удалось изменить аннотацию.',
   pdfAnnotNewNote: 'Новая заметка',
   pdfAnnotReplyPlaceholder: 'Напишите ответ',
+  pdfAnnotSlot: 'Перо {n}: {kind}',
+  pdfAnnotSlotSample: 'А',
+  pdfAnnotSlotEditor: 'Изменить перо {n}',
+  pdfAnnotSlotKind: 'Вид',
+  pdfAnnotSlotColor: 'Цвет',
+  pdfAnnotAreaNotice: 'На этой странице нет текста, поэтому перетаскивание выделяет прямоугольник.',
+  pdfAnnotAreaKindNotice: 'Места без текста выделяются маркером.',
+  pdfAnnotCloseBar: 'Закрыть',
 } as const satisfies Record<keyof typeof zh, string>

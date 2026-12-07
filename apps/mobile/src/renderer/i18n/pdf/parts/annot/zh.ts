@@ -19,4 +19,12 @@ export const zh = {
   pdfAnnotFailed: '无法更改注释。',
   pdfAnnotNewNote: '新便笺',
   pdfAnnotReplyPlaceholder: '回复内容',
+  pdfAnnotSlot: '笔 {n}：{kind}',
+  pdfAnnotSlotSample: '字',
+  pdfAnnotSlotEditor: '更改笔 {n}',
+  pdfAnnotSlotKind: '类型',
+  pdfAnnotSlotColor: '颜色',
+  pdfAnnotAreaNotice: '此页没有文字，拖动会涂出方框。',
+  pdfAnnotAreaKindNotice: '没有文字的地方以高亮涂色。',
+  pdfAnnotCloseBar: '关闭',
 } as const

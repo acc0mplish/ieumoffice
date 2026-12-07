@@ -38,12 +38,6 @@
   outline-offset: 1px;
 }
 
-.m-pdf-annot-selection {
-  position: absolute;
-  pointer-events: none;
-  background: var(--m-pdf-text-selection);
-}
-
 /* the highlighter tool's gesture surface: vertical swipes still scroll. It sits above
    the PDF.js text layer (its spans have z-index 1, view/pdfView.css), or a press on
    glyphs would go to the text layer; it stays below the link layer (z-index 3). Only
@@ -85,67 +79,114 @@
   box-shadow: var(--m-elev-1);
 }
 
-/* ── the bar at the top of the stage ── */
-/* In the stage's column above the document area (not floating over it): the pages
-   scroll below the bar, so it never hides the first lines of page 1. */
+/* ── the highlighter bar, in the edit bar's place ── */
+/* At the end of the stage's column, after the pages (never above them), as tall as the
+   edit bar it replaces: turning the tool on or off, painting, choosing a slot or opening
+   its window never moves the pages (invariant I1). */
 .m-pdf-annot-bar {
   position: relative;
-  order: -1;
   flex-shrink: 0;
   z-index: var(--m-z-toolbar);
-  margin: var(--m-space-2) calc(var(--m-space-2) + var(--m-safe-right)) 0
-    calc(var(--m-space-2) + var(--m-safe-left));
-  display: flex;
-  flex-direction: column;
-  gap: var(--m-space-1);
-  padding: var(--m-space-1) var(--m-space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--m-radius-card);
-  background: var(--surface);
-  box-shadow: var(--m-elev-1);
 }
 
-.m-pdf-annot-row {
-  display: flex;
-  align-items: center;
-  gap: var(--m-space-half);
-  overflow-x: auto;
-  scrollbar-width: none;
+/* a wide window keeps its toolbar under the header; the page chip clears this bar */
+.m-pdf-stage:has(.m-pdf-annot-bar) .ds-page-indicator {
+  margin-bottom: var(--m-toolbar-h);
 }
 
-.m-pdf-annot-btn {
-  flex-shrink: 0;
+/* a slot's look: a color bar (highlight) or a sample letter marked under / through */
+.m-pdf-annot-glyph {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--m-hit);
-  min-height: var(--m-hit);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-8);
+  width: calc(var(--m-hit) - var(--m-space-4));
+  height: var(--m-icon-l);
+  flex-shrink: 0;
+}
+
+.m-pdf-annot-glyph-bar {
+  width: 100%;
+  height: var(--m-space-3);
+  border-radius: var(--m-space-half);
+}
+
+.m-pdf-annot-glyph-text {
+  font-family: var(--m-font-ui);
+  font-size: var(--m-text-body);
+  line-height: 1;
   color: var(--text-primary);
-  background: transparent;
-  cursor: pointer;
 }
 
-.m-pdf-annot-btn[aria-pressed='true'] {
-  background: var(--m-selected-bg);
-  color: var(--m-selected-ring);
+.m-pdf-annot-glyph-line {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--m-space-half);
 }
 
-.m-pdf-annot-pen {
-  width: 22px;
-  height: 22px;
+.m-pdf-annot-glyph[data-kind='underline'] .m-pdf-annot-glyph-line {
+  bottom: 0;
+}
+
+.m-pdf-annot-glyph[data-kind='strikeout'] .m-pdf-annot-glyph-line {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.m-pdf-annot-glyph-wave {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(-1 * var(--m-space-half));
+  width: 100%;
+  height: var(--m-space-2);
+  overflow: visible;
+}
+
+.m-pdf-annot-glyph-wave path {
+  stroke-width: var(--m-space-half);
+  vector-effect: non-scaling-stroke;
+}
+
+/* the chosen slot's window, right above the bar and over the pages (out of the flow) */
+.m-pdf-annot-slot-editor {
+  position: absolute;
+  bottom: calc(100% + var(--m-space-2));
+  inset-inline-start: calc(var(--m-space-2) + var(--m-safe-left));
+  inset-inline-end: calc(var(--m-space-2) + var(--m-safe-right));
+  max-inline-size: var(--m-measure);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  padding: var(--m-space-3);
   border: 1px solid var(--border);
-  border-radius: var(--m-radius-full);
+  border-radius: var(--m-radius-card);
+  background: var(--surface);
+  box-shadow: var(--m-elev-2);
 }
 
-.m-pdf-annot-hint {
+.m-pdf-annot-slot-label {
   margin: 0;
-  padding: 0 var(--m-space-2) var(--m-space-1);
   font-size: var(--m-text-caption);
   line-height: var(--m-line-tight);
   color: var(--text-secondary);
+}
+
+.m-pdf-annot-slot-editor .ds-choice {
+  flex-direction: column;
+  gap: var(--m-space-1);
+  min-height: var(--m-hit);
+  padding: var(--m-space-1);
+}
+
+.m-pdf-annot-slot-kind-name {
+  font-size: var(--m-text-caption);
+  line-height: var(--m-line-tight);
+}
+
+.m-pdf-annot-slot-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-1);
 }
 
 /* ── sheets ── */

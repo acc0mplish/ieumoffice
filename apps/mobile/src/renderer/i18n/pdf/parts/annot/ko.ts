@@ -20,4 +20,12 @@ export const ko = {
   pdfAnnotFailed: '주석을 바꾸지 못했습니다.',
   pdfAnnotNewNote: '새 메모',
   pdfAnnotReplyPlaceholder: '답글 내용',
+  pdfAnnotSlot: '펜 {n}: {kind}',
+  pdfAnnotSlotSample: '가',
+  pdfAnnotSlotEditor: '펜 {n} 바꾸기',
+  pdfAnnotSlotKind: '종류',
+  pdfAnnotSlotColor: '색',
+  pdfAnnotAreaNotice: '글자가 없는 쪽이라 네모로 칠해요',
+  pdfAnnotAreaKindNotice: '글자 없는 곳은 형광펜으로 칠해요',
+  pdfAnnotCloseBar: '닫기',
 } as const satisfies Record<keyof typeof zh, string>

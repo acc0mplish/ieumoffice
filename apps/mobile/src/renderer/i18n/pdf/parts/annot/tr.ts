@@ -20,4 +20,12 @@ export const tr = {
   pdfAnnotFailed: 'Ek açıklama değiştirilemedi.',
   pdfAnnotNewNote: 'Yeni not',
   pdfAnnotReplyPlaceholder: 'Bir yanıt yazın',
+  pdfAnnotSlot: 'Kalem {n}: {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Kalem {n} değiştir',
+  pdfAnnotSlotKind: 'Tür',
+  pdfAnnotSlotColor: 'Renk',
+  pdfAnnotAreaNotice: 'Bu sayfada metin yok, bu yüzden sürükleme bir dikdörtgen boyar.',
+  pdfAnnotAreaKindNotice: 'Metin olmayan yerler vurgulanır.',
+  pdfAnnotCloseBar: 'Kapat',
 } as const satisfies Record<keyof typeof zh, string>

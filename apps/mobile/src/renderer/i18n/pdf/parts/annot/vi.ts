@@ -20,4 +20,12 @@ export const vi = {
   pdfAnnotFailed: 'Không thể thay đổi chú thích.',
   pdfAnnotNewNote: 'Ghi chú mới',
   pdfAnnotReplyPlaceholder: 'Viết trả lời',
+  pdfAnnotSlot: 'Bút {n}: {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Đổi bút {n}',
+  pdfAnnotSlotKind: 'Kiểu',
+  pdfAnnotSlotColor: 'Màu',
+  pdfAnnotAreaNotice: 'Trang này không có chữ nên kéo sẽ tô thành hình chữ nhật.',
+  pdfAnnotAreaKindNotice: 'Chỗ không có chữ sẽ được tô đánh dấu.',
+  pdfAnnotCloseBar: 'Đóng',
 } as const satisfies Record<keyof typeof zh, string>

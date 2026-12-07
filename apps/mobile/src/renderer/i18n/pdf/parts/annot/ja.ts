@@ -20,4 +20,12 @@ export const ja = {
   pdfAnnotFailed: '注釈を変更できませんでした。',
   pdfAnnotNewNote: '新しいメモ',
   pdfAnnotReplyPlaceholder: '返信を入力',
+  pdfAnnotSlot: 'ペン {n}：{kind}',
+  pdfAnnotSlotSample: 'あ',
+  pdfAnnotSlotEditor: 'ペン {n} を変更',
+  pdfAnnotSlotKind: '種類',
+  pdfAnnotSlotColor: '色',
+  pdfAnnotAreaNotice: 'このページには文字がないため、四角で塗ります。',
+  pdfAnnotAreaKindNotice: '文字のない場所はハイライトで塗ります。',
+  pdfAnnotCloseBar: '閉じる',
 } as const satisfies Record<keyof typeof zh, string>

@@ -20,4 +20,12 @@ export const fr = {
   pdfAnnotFailed: 'Impossible de modifier l’annotation.',
   pdfAnnotNewNote: 'Nouvelle note',
   pdfAnnotReplyPlaceholder: 'Écrire une réponse',
+  pdfAnnotSlot: 'Stylo {n} : {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Modifier le stylo {n}',
+  pdfAnnotSlotKind: 'Type',
+  pdfAnnotSlotColor: 'Couleur',
+  pdfAnnotAreaNotice: "Cette page n'a pas de texte : un glisser surligne un rectangle.",
+  pdfAnnotAreaKindNotice: 'Les zones sans texte sont surlignées.',
+  pdfAnnotCloseBar: 'Fermer',
 } as const satisfies Record<keyof typeof zh, string>

@@ -20,4 +20,12 @@ export const id = {
   pdfAnnotFailed: 'Anotasi tidak dapat diubah.',
   pdfAnnotNewNote: 'Catatan baru',
   pdfAnnotReplyPlaceholder: 'Tulis balasan',
+  pdfAnnotSlot: 'Pena {n}: {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Ubah pena {n}',
+  pdfAnnotSlotKind: 'Jenis',
+  pdfAnnotSlotColor: 'Warna',
+  pdfAnnotAreaNotice: 'Halaman ini tidak berisi teks, jadi seret akan menandai kotak.',
+  pdfAnnotAreaKindNotice: 'Area tanpa teks ditandai dengan sorotan.',
+  pdfAnnotCloseBar: 'Tutup',
 } as const satisfies Record<keyof typeof zh, string>

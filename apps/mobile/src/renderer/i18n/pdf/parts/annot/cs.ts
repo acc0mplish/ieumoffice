@@ -20,4 +20,12 @@ export const cs = {
   pdfAnnotFailed: 'Anotaci se nepodařilo změnit.',
   pdfAnnotNewNote: 'Nová poznámka',
   pdfAnnotReplyPlaceholder: 'Napište odpověď',
+  pdfAnnotSlot: 'Pero {n}: {kind}',
+  pdfAnnotSlotSample: 'A',
+  pdfAnnotSlotEditor: 'Změnit pero {n}',
+  pdfAnnotSlotKind: 'Druh',
+  pdfAnnotSlotColor: 'Barva',
+  pdfAnnotAreaNotice: 'Tato stránka nemá text, tažením se proto zvýrazní obdélník.',
+  pdfAnnotAreaKindNotice: 'Místa bez textu se zvýrazní.',
+  pdfAnnotCloseBar: 'Zavřít',
 } as const satisfies Record<keyof typeof zh, string>
