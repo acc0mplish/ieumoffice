@@ -268,6 +268,15 @@ export {
   type SplitPaneRoleController,
 } from './split-pane-role'
 export {
+  LIVE_SPLIT_DIVIDER_PX,
+  LiveSplit,
+  inertCopy,
+  liveSplitDividerOutcome,
+  liveSplitLayout,
+  type LiveSplitOptions,
+  type LiveSplitOrientation,
+} from './live-split'
+export {
   ColorPicker,
   THEME_COLORS,
   THEME_COLOR_SHADES,

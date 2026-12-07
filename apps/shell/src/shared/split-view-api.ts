@@ -22,7 +22,7 @@ export interface SplitViewState {
  * splitting such a tab when no other document is open hands the split to the editor instead of
  * opening a second, unsynchronised copy of the file. Other kinds keep the copy and its save check.
  */
-export const LIVE_SPLIT_KINDS: ReadonlySet<string> = new Set(['hwp'])
+export const LIVE_SPLIT_KINDS: ReadonlySet<string> = new Set(['hwp', 'docs'])
 
 /** Gap between the two panes, in CSS px (tuning value). */
 export const SPLIT_DIVIDER_PX = 6

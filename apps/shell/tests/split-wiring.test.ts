@@ -244,7 +244,7 @@ describe('the split memory wiring', () => {
 
 describe('the same-document split of an editor that splits itself (창 나누기)', () => {
   it('names the kinds whose editor splits one document in itself', () => {
-    expect([...LIVE_SPLIT_KINDS]).toEqual(['hwp'])
+    expect([...LIVE_SPLIT_KINDS]).toEqual(['hwp', 'docs'])
   })
 
   it('asks such an editor to split before it would open a second copy', () => {

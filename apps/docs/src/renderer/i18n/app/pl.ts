@@ -244,8 +244,6 @@ export const pl = {
   appEncConfirmLabel: 'Potwierdź hasło',
   appEncMismatch: 'Hasła nie są zgodne',
   appRecentDocs: 'Ostatnio używane dokumenty',
-  appSplitPaneLabel: 'Podzielone okienko (podgląd tylko do odczytu, niezależne przewijanie)',
-  appRemoveSplit: 'Usuń podział',
   appExitReadMode: 'Zamknij widok do czytania (Esc)',
   appExpandAiPanel: 'Rozwiń panel edycji AI',
   appAiRail: 'AI',

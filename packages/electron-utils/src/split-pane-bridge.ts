@@ -39,7 +39,7 @@ export interface SplitPaneBridge {
    * called when the shell's split view was asked to split this view's own document and hands
    * the split to the editor instead (docs/plans/live-split.md); returns unsubscribe
    */
-  onDocumentSplit(handler: (orientation: DocumentSplitOrientation) => void): () => void
+  onDocumentSplit?(handler: (orientation: DocumentSplitOrientation) => void): () => void
 }
 
 export function splitPaneBridge(ipcRenderer: IpcRenderer): SplitPaneBridge {
