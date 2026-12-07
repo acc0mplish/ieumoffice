@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const ko = {
   pdfAnnotHighlight: '형광펜',
+  pdfAnnotMemo: '메모',
   pdfAnnotUnderline: '밑줄',
   pdfAnnotSquiggly: '물결 밑줄',
   pdfAnnotStrikeout: '취소선',

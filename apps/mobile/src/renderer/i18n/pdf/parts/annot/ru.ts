@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const ru = {
   pdfAnnotHighlight: 'Выделение',
+  pdfAnnotMemo: 'Заметка',
   pdfAnnotUnderline: 'Подчеркнуть',
   pdfAnnotSquiggly: 'Волнистая линия',
   pdfAnnotStrikeout: 'Зачеркнуть',

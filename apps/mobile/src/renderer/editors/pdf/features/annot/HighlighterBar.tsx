@@ -106,7 +106,7 @@ export function HighlighterBar(props: HighlighterBarProps) {
       id: 'memo',
       kind: 'toggle',
       pressed: memoArmed,
-      label: t('memoTitle'),
+      label: t('pdfAnnotMemo'),
       showLabel: true,
       icon: <IconAnnotNote size={iconPx('m')} />,
       onPress: props.onMemoPress,

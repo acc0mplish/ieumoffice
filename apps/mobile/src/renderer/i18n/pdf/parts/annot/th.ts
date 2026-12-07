@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const th = {
   pdfAnnotHighlight: 'ไฮไลต์',
+  pdfAnnotMemo: 'บันทึกย่อ',
   pdfAnnotUnderline: 'ขีดเส้นใต้',
   pdfAnnotSquiggly: 'เส้นหยัก',
   pdfAnnotStrikeout: 'ขีดฆ่า',

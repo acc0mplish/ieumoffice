@@ -2,6 +2,7 @@
 // The four markup names follow the PC PDF editor's translations.
 export const zh = {
   pdfAnnotHighlight: '高亮',
+  pdfAnnotMemo: '批注',
   pdfAnnotUnderline: '下划线',
   pdfAnnotSquiggly: '波浪线',
   pdfAnnotStrikeout: '删除线',

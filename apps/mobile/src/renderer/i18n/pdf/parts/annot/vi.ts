@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const vi = {
   pdfAnnotHighlight: 'Tô sáng',
+  pdfAnnotMemo: 'Ghi chú',
   pdfAnnotUnderline: 'Gạch chân',
   pdfAnnotSquiggly: 'Gạch sóng',
   pdfAnnotStrikeout: 'Gạch ngang',

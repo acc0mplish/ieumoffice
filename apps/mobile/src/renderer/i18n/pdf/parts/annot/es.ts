@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const es = {
   pdfAnnotHighlight: 'Resaltar',
+  pdfAnnotMemo: 'Nota',
   pdfAnnotUnderline: 'Subrayar',
   pdfAnnotSquiggly: 'Ondulado',
   pdfAnnotStrikeout: 'Tachar',

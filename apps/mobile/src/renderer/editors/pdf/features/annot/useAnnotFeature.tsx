@@ -943,14 +943,14 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     textSelectionActions: [
       selectionAction('highlight', t('pdfAnnotHighlight'), 'highlight'),
       selectionAction('underline', t('pdfAnnotUnderline'), 'underline'),
-      selectionAction('memo', t('memoTitle'), 'memo'),
+      selectionAction('memo', t('pdfAnnotMemo'), 'memo'),
       selectionAction('strikeout', t('pdfAnnotStrikeout'), 'strikeout', true),
       selectionAction('squiggly', t('pdfAnnotSquiggly'), 'squiggly', true),
     ],
     viewTextSelectionActions: [
       viewSelectionAction('highlight', t('pdfAnnotHighlight'), 'highlight'),
       viewSelectionAction('underline', t('pdfAnnotUnderline'), 'underline'),
-      viewSelectionAction('memo', t('memoTitle'), 'memo'),
+      viewSelectionAction('memo', t('pdfAnnotMemo'), 'memo'),
     ],
     // the bar takes the edit bar's place (one bottom bar, DESIGN.md); a wide window
     // keeps its toolbar under the header, so hiding it there would move the pages

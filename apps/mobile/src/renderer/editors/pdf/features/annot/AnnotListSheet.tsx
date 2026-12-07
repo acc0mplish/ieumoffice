@@ -129,7 +129,7 @@ export function AnnotListSheet(props: AnnotListSheetProps) {
   }
 
   const kindLabel = (row: AnnotListRow): string =>
-    row.kind === 'note' ? t('memoTitle') : t(MARKUP_LABEL[row.kind])
+    row.kind === 'note' ? t('pdfAnnotMemo') : t(MARKUP_LABEL[row.kind])
 
   const renderRow = (row: AnnotListRow) => {
     const memoChip = row.kind === 'note' || row.linked

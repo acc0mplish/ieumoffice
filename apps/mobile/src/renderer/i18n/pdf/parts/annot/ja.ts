@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const ja = {
   pdfAnnotHighlight: 'ハイライト',
+  pdfAnnotMemo: 'メモ',
   pdfAnnotUnderline: '下線',
   pdfAnnotSquiggly: '波線',
   pdfAnnotStrikeout: '取り消し線',

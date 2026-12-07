@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const cs = {
   pdfAnnotHighlight: 'Zvýraznění',
+  pdfAnnotMemo: 'Poznámka',
   pdfAnnotUnderline: 'Podtržení',
   pdfAnnotSquiggly: 'Vlnovka',
   pdfAnnotStrikeout: 'Přeškrtnutí',

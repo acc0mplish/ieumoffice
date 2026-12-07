@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const zhTW = {
   pdfAnnotHighlight: '螢光標示',
+  pdfAnnotMemo: '註解',
   pdfAnnotUnderline: '底線',
   pdfAnnotSquiggly: '波浪線',
   pdfAnnotStrikeout: '刪除線',

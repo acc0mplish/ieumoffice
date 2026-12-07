@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const ar = {
   pdfAnnotHighlight: 'تمييز',
+  pdfAnnotMemo: 'ملاحظة',
   pdfAnnotUnderline: 'تسطير',
   pdfAnnotSquiggly: 'خط متموج',
   pdfAnnotStrikeout: 'يتوسطه خط',

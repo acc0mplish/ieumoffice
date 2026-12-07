@@ -2,6 +2,7 @@ import type { zh } from './zh'
 
 export const tr = {
   pdfAnnotHighlight: 'Vurgu',
+  pdfAnnotMemo: 'Not',
   pdfAnnotUnderline: 'Altı çizili',
   pdfAnnotSquiggly: 'Dalgalı çizgi',
   pdfAnnotStrikeout: 'Üstü çizili',
