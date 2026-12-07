@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const ar = {
   pdfDrawSettings: 'إعدادات القلم',
-  pdfDrawTool: 'الأداة',
   pdfDrawPen: 'قلم',
   pdfDrawRect: 'مستطيل',
   pdfDrawEllipse: 'قطع ناقص',
   pdfDrawLine: 'خط',
   pdfDrawArrow: 'سهم',
   pdfDrawEraser: 'ممحاة',
+  pdfDrawShape: 'شكل',
+  pdfDrawBar: 'أدوات القلم',
+  pdfDrawClose: 'إغلاق القلم',
+  pdfDrawFirstHint: 'إصبع واحد للرسم، وإصبعان لتحريك العرض',
   pdfDrawColor: 'اللون',
   pdfDrawColorRed: 'أحمر',
   pdfDrawColorYellow: 'أصفر',

@@ -5,7 +5,12 @@ import { PdfTextSelection } from '../src/renderer/editors/pdf/view/PdfTextSelect
 import { computePageLayout } from '../src/renderer/editors/pdf/view/layout'
 import type { PdfOpenedDocument } from '../src/renderer/editors/pdf/view/model'
 import { textRunsOf } from '../src/renderer/editors/pdf/features/annot/textRuns'
-import { wordAt, rangeText } from '../src/renderer/editors/pdf/view/textSelectionModel'
+import {
+  rangeText,
+  selectionMenuTop,
+  wordAt,
+  type PdfSelectionAction,
+} from '../src/renderer/editors/pdf/view/textSelectionModel'
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn().mockResolvedValue('') }))
 vi.mock('@genoffice/mobile-bridge/transport', () => ({
@@ -56,7 +61,15 @@ afterEach(() => {
 })
 
 const find = (id: string) => host.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)
-function mount(model: PdfOpenedDocument, run?: () => void, enabled = true) {
+function mount(
+  model: PdfOpenedDocument,
+  run?: () => void,
+  enabled = true,
+  menu?: {
+    actions: readonly PdfSelectionAction[]
+    moreActions: readonly PdfSelectionAction[]
+  },
+) {
   const scroll = createRef<HTMLDivElement>()
   act(() =>
     root.render(
@@ -74,6 +87,7 @@ function mount(model: PdfOpenedDocument, run?: () => void, enabled = true) {
             enabled,
             modeKey: run ? 'edit' : 'view',
             actions: run ? [{ id: 'edit', label: 'Edit', run }] : undefined,
+            ...menu,
           }}
         />
       </>,
@@ -259,5 +273,71 @@ describe('direct PDF text selection', () => {
     expect(rangeText(runs, word)).toBe('세상')
     expect(wordAt(runs, 65, 405)).toBeNull()
     expect(wordAt(runs, 75, 430)).toBeNull()
+  })
+
+  const action = (id: string, run = vi.fn()): PdfSelectionAction => ({ id, label: id, run })
+  const items = () =>
+    Array.from(find('pdf-selection-menu')!.querySelectorAll<HTMLElement>('button'), (b) =>
+      b.dataset.testid!.replace('pdf-selection-', ''),
+    )
+
+  it('puts the first actions on one line with [More], which turns it in place into the rest', async () => {
+    const strike = vi.fn()
+    const page = mount(fixture(), undefined, true, {
+      actions: [action('highlight'), action('underline'), action('memo')],
+      moreActions: [action('strikeout', strike), action('edit')],
+    })
+    await hold(page)
+    expect(items()).toEqual(['copy', 'highlight', 'underline', 'memo', 'more'])
+    expect(find('pdf-selection-more')!.getAttribute('aria-label')).toBe('More')
+    expect(find('pdf-selection-more')!.querySelector('svg')).toBeTruthy()
+    act(() => find('pdf-selection-more')!.click())
+    expect(items()).toEqual(['back', 'all', 'strikeout', 'edit'])
+    act(() => find('pdf-selection-back')!.click())
+    expect(items()).toEqual(['copy', 'highlight', 'underline', 'memo', 'more'])
+    act(() => find('pdf-selection-more')!.click())
+    act(() => find('pdf-selection-strikeout')!.click())
+    expect(strike).toHaveBeenCalledWith(
+      expect.objectContaining({ pageIndex: 0, text: 'Hello', quads: [expect.any(Array)] }),
+    )
+    // a new hold starts on the first line again
+    await hold(page)
+    expect(items()).toEqual(['copy', 'highlight', 'underline', 'memo', 'more'])
+  })
+
+  it('keeps only [Select all] behind [More] when there is nothing else, and copies after select all', async () => {
+    const page = mount(fixture(), undefined, true, {
+      actions: [action('highlight')],
+      moreActions: [],
+    })
+    await hold(page)
+    act(() => find('pdf-selection-more')!.click())
+    expect(items()).toEqual(['back', 'all'])
+    await act(async () => find('pdf-selection-all')!.click())
+    expect(items()).toEqual(['copy', 'all'])
+  })
+
+  it('places the menu above the selected text, below it when there is no room, never over it', async () => {
+    const page = mount(fixture())
+    await hold(page)
+    const menu = find('pdf-selection-menu')!
+    const start = find('pdf-selection-start')!
+    // the held word's line ends at the handles' tip (about 100 px) and is at least 16 px
+    // tall; the menu (no height in jsdom) sits a gap above the line
+    const tip = parseFloat(start.style.top)
+    expect(tip).toBeGreaterThan(90)
+    expect(parseFloat(menu.style.top)).toBeLessThanOrEqual(tip - 16 - 8)
+
+    // room above: right above with a gap
+    expect(selectionMenuTop({ top: 200, bottom: 220 }, 600, 48)).toBe(200 - 8 - 48)
+    // no room above: under the text past the handles
+    expect(selectionMenuTop({ top: 30, bottom: 50 }, 600, 48)).toBe(50 + 28)
+    // the bottom reserve (a floating bar) counts: still not over the text
+    const top = selectionMenuTop({ top: 30, bottom: 50 }, 600, 48, 480)
+    expect(top + 48 <= 30 || top >= 50).toBe(true)
+    // neither side has room: the side with more room, inside the layer
+    const squeezed = selectionMenuTop({ top: 20, bottom: 90 }, 140, 48)
+    expect(squeezed).toBeGreaterThanOrEqual(8)
+    expect(squeezed).toBeLessThanOrEqual(140 - 8 - 48)
   })
 })

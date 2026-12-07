@@ -21,4 +21,6 @@ export const ms = {
   pdfTextScannedPage: 'Halaman ini tiada teks. Anda hanya boleh menambah teks baharu.',
   pdfTextNoMatch: 'Teks ini tidak boleh diedit: ia tidak ditemui dalam dokumen.',
   pdfTextOverflow: 'Teks yang diedit akan bertindih dengan teks di bawahnya. Sila pendekkan.',
+  pdfTextSelectionEdit: 'Edit teks',
+  pdfTextSelectionDelete: 'Padam teks',
 } as const satisfies Record<keyof typeof zh, string>

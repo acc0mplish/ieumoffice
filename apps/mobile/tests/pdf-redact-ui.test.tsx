@@ -679,3 +679,58 @@ describe('V7 PDF redaction UI', () => {
     opened.push(doc.editSession.getModel())
   }, 60_000)
 })
+
+describe('the long-press menu and redaction (spec 3.4)', () => {
+  /** Holds a finger on "PUBLIC" of page 0 until the menu shows. */
+  async function holdText() {
+    await waitFor(() => document.querySelector('.m-pdf-page[data-rendered="true"]') !== null)
+    const page = document.querySelector<HTMLElement>('.m-pdf-page')!
+    const scale = parseFloat(page.style.width) / 400
+    const scroll = q('pdf-scroll')!
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 400 * scale, 500 * scale)
+    scroll.getBoundingClientRect = page.getBoundingClientRect
+    const press = (type: string) => {
+      const e = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: 60 * scale,
+        clientY: (500 - 406) * scale,
+      })
+      Object.defineProperties(e, {
+        pointerType: { value: 'touch' },
+        pointerId: { value: 4 },
+        isPrimary: { value: true },
+      })
+      act(() => {
+        page.dispatchEvent(e)
+      })
+    }
+    press('pointerdown')
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 500)))
+    press('pointerup')
+    await waitFor(() => q('pdf-selection-menu') !== null)
+  }
+
+  it('offers no general [Permanent redaction]; the tool text mode still offers [Mark]', async () => {
+    await mountDoc(await richPdf())
+    await holdText()
+    expect(q('pdf-selection-redact')).toBeNull()
+    click(q('pdf-selection-more'))
+    expect(q('pdf-selection-redact')).toBeNull()
+    expect(q('pdf-selection-menu')!.textContent).not.toContain('영구 가림')
+    click(q('pdf-selection-back'))
+
+    enterRedactMode()
+    await settle()
+    click(q('pdf-redact-mode-text'))
+    await settle()
+    await holdText()
+    const ids = Array.from(
+      q('pdf-selection-menu')!.querySelectorAll<HTMLElement>('button'),
+      (b) => b.dataset.testid,
+    )
+    expect(ids).toEqual(['pdf-selection-copy', 'pdf-selection-all', 'pdf-selection-redact-mark'])
+    click(q('pdf-selection-redact-mark'))
+    expect(q('pdf-redact-count')?.textContent).toBe('1곳 표시')
+  }, 60_000)
+})

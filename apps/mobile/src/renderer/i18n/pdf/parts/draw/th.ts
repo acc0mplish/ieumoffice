@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const th = {
   pdfDrawSettings: 'การตั้งค่าปากกา',
-  pdfDrawTool: 'เครื่องมือ',
   pdfDrawPen: 'ปากกา',
   pdfDrawRect: 'สี่เหลี่ยม',
   pdfDrawEllipse: 'วงรี',
   pdfDrawLine: 'เส้น',
   pdfDrawArrow: 'ลูกศร',
   pdfDrawEraser: 'ยางลบ',
+  pdfDrawShape: 'รูปร่าง',
+  pdfDrawBar: 'เครื่องมือปากกา',
+  pdfDrawClose: 'ปิดปากกา',
+  pdfDrawFirstHint: 'นิ้วเดียววาด สองนิ้วเลื่อนหน้าจอ',
   pdfDrawColor: 'สี',
   pdfDrawColorRed: 'แดง',
   pdfDrawColorYellow: 'เหลือง',

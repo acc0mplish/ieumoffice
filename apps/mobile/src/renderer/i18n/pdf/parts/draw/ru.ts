@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const ru = {
   pdfDrawSettings: 'Настройки пера',
-  pdfDrawTool: 'Инструмент',
   pdfDrawPen: 'Перо',
   pdfDrawRect: 'Прямоугольник',
   pdfDrawEllipse: 'Эллипс',
   pdfDrawLine: 'Линия',
   pdfDrawArrow: 'Стрелка',
   pdfDrawEraser: 'Ластик',
+  pdfDrawShape: 'Фигура',
+  pdfDrawBar: 'Инструменты пера',
+  pdfDrawClose: 'Закрыть перо',
+  pdfDrawFirstHint: 'Один палец рисует, двумя пальцами двигайте страницу',
   pdfDrawColor: 'Цвет',
   pdfDrawColorRed: 'Красный',
   pdfDrawColorYellow: 'Жёлтый',

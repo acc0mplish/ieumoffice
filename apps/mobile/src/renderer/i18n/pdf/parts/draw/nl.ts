@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const nl = {
   pdfDrawSettings: 'Peninstellingen',
-  pdfDrawTool: 'Gereedschap',
   pdfDrawPen: 'Pen',
   pdfDrawRect: 'Rechthoek',
   pdfDrawEllipse: 'Ellips',
   pdfDrawLine: 'Lijn',
   pdfDrawArrow: 'Pijl',
   pdfDrawEraser: 'Gum',
+  pdfDrawShape: 'Vorm',
+  pdfDrawBar: 'Pengereedschap',
+  pdfDrawClose: 'Pen sluiten',
+  pdfDrawFirstHint: 'Eén vinger tekent, twee vingers verschuiven de weergave',
   pdfDrawColor: 'Kleur',
   pdfDrawColorRed: 'Rood',
   pdfDrawColorYellow: 'Geel',

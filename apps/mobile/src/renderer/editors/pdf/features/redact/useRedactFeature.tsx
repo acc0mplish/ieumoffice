@@ -400,22 +400,15 @@ export function useRedactFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
         )
       : undefined
 
+  // only the tool's text mode marks from the long-press menu (spec 3.4: the general
+  // [Permanent redaction] entry is gone from it)
   const textSelectionActions: readonly PdfSelectionAction[] = useMemo(() => {
-    if (!editing) return []
-    if (active && toolMode === 'text') {
-      return [
-        {
-          id: 'redact-mark',
-          label: t('pdfRedactMarkAction'),
-          run: (sel) => handleMarkSelection(sel, false),
-        },
-      ]
-    }
+    if (!editing || !active || toolMode !== 'text') return []
     return [
       {
-        id: 'redact',
-        label: t('pdfRedactTitle'),
-        run: (sel) => handleMarkSelection(sel, true),
+        id: 'redact-mark',
+        label: t('pdfRedactMarkAction'),
+        run: (sel) => handleMarkSelection(sel, false),
       },
     ]
   }, [editing, active, toolMode, t, handleMarkSelection])

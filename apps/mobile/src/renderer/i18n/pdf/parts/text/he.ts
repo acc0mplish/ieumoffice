@@ -21,4 +21,6 @@ export const he = {
   pdfTextScannedPage: 'בעמוד הזה אין טקסט. אפשר רק להוסיף טקסט חדש.',
   pdfTextNoMatch: 'לא ניתן לערוך את הטקסט הזה: הוא לא נמצא במסמך.',
   pdfTextOverflow: 'הטקסט הערוך יחפוף לטקסט שמתחתיו. נא לקצר אותו.',
+  pdfTextSelectionEdit: 'עריכת טקסט',
+  pdfTextSelectionDelete: 'מחיקת טקסט',
 } as const satisfies Record<keyof typeof zh, string>

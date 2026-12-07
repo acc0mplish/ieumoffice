@@ -22,4 +22,6 @@ export const de = {
   pdfTextScannedPage: 'Diese Seite enthält keinen Text. Sie können nur neuen Text hinzufügen.',
   pdfTextNoMatch: 'Dieser Text kann nicht bearbeitet werden: Er wurde im Dokument nicht gefunden.',
   pdfTextOverflow: 'Der bearbeitete Text würde den Text darunter überlappen. Bitte kürzen Sie ihn.',
+  pdfTextSelectionEdit: 'Text bearbeiten',
+  pdfTextSelectionDelete: 'Text löschen',
 } as const satisfies Record<keyof typeof zh, string>

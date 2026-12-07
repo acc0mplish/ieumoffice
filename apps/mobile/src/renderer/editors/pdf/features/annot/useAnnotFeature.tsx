@@ -1,158 +1,253 @@
-// The annotation feature (spec 3.4) behind the [Highlighter] bar button: touch text
-// selection and its bar (three highlighter pens, underline, squiggly, strikeout, note),
-// the color row, the sheet of an existing markup (recolor / delete), sticky notes with
-// replies, edits and deletes, and the author name. Every change goes through the PC op
-// registry (`services.dispatch`) and only while editing.
-import { Button, IconButton, Swatch, ChoiceGroup, iconPx } from '../../../../ds'
+// The annotation feature (spec 3.2, 3.4) behind the [Highlighter] bar button. While the
+// tool is on, the highlighter bar takes the edit bar's place (HighlighterBar.tsx): a
+// drag over text paints the chosen pen slot (paintPlan.ts: never removes, recolors a
+// touched mark of the same type whole, adds only what no mark of that type covers), a
+// drag on a page with almost no text paints a box (areaHighlight.ts), and [Memo] places
+// one sticky note. While editing with no tool or the highlighter on, a tap on a markup
+// opens its edit strip right beside it (spec 3.3, MarkupStrip.tsx: recolor, memo,
+// delete; a linked memo goes with the markup). Notes open with replies, edits and
+// deletes. While viewing, a tap on a pin or a markup with a linked memo shows the memo
+// read-only with [Edit], which enters edit mode and leaves the memo open to change
+// (spec 3.5); a tap on a plain markup is an ordinary tap. The long-press menu (spec
+// 3.4) paints [Highlight] [Underline] and, behind [More], [Strikethrough] [Squiggly] in
+// the color of the slot last chosen for that type (penSlots.colorForKind) by the same
+// overlap rules, and [Memo] puts a linked memo on the selected text (noteLink.ts).
+// While viewing an editable document, [Highlight] [Underline] [Memo] switch to edit
+// mode first and then do their work once, if editing turns on soon enough
+// (PENDING_VIEW_ACTION_MS); when it does not, a short notice says so. Every change
+// goes through the PC op registry (`services.dispatch`) and only while editing.
+//
+// The memo windows (spec 3.6) are small, undimmed sheets above the keyboard, so the
+// marked text stays in view. The author name is asked inside the window until one is
+// remembered on the device; after that one line says "Saved as <name>" with [Change].
+//
+// [More] holds the annotation list (spec 3.7, AnnotListSheet.tsx) while viewing and
+// editing: a row closes the sheet, scrolls to its place and marks it for
+// ANNOT_LIST_FLASH_MS; while editing a row's [Delete] removes it (a pair goes whole).
+import { Button, iconPx } from '../../../../ds'
 import './annot.css'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { MARKUP_PALETTE, quadToRect } from '../../../../../../../pdf/src/renderer/annotations'
+import { pdfRectToCss, quadToRect } from '../../../../../../../pdf/src/renderer/annotations'
 import {
   findThreadRoot,
   flattenThread,
   type NoteThreadItem,
 } from '../../../../../../../pdf/src/renderer/note-threads'
-import {
-  sameColor,
-  type LineMarkupType,
-  type Rgb,
-} from '../../../../../../../pdf/src/renderer/selection-colors'
-import type { MarkupType } from '../../../../../../../pdf/src/shared/ipc'
+import type { MarkupInput, MarkupType } from '../../../../../../../pdf/src/shared/ipc'
+import { sameColor, type Rgb } from '../../../../../../../pdf/src/renderer/selection-colors'
 import { Sheet } from '../../../../components/Sheet'
-import type { MobileStringKey } from '../../../../i18n/strings'
+import { useViewportLayout } from '../../../../shell/useViewportLayout'
 import type { Op, PdfFeatureChrome, PdfFeatureContext } from '../../edit/types'
-import { AnnotPageLayer } from './AnnotPageLayer'
-import { createAnnotCatalog, readSubjects } from './catalog'
+import type { PdfSelectedText, PdfSelectionAction } from '../../view/textSelectionModel'
 import {
-  IconAnnotClose,
-  IconAnnotNote,
-  IconAnnotSelectText,
-  IconAnnotSquiggly,
-  IconAnnotStrikeout,
-  IconAnnotUnderline,
-} from './icons'
+  AnnotPageLayer,
+  type AnnotPreview,
+  type PaintStroke,
+  type PlaceInStage,
+} from './AnnotPageLayer'
+import { ANNOT_LIST_FLASH_MS, AnnotListSheet } from './AnnotListSheet'
+import { annotListDeleteOps, type AnnotListRow } from './annotList'
+import { areaHighlightInput, areaKindNotice } from './areaHighlight'
+import { shownAuthor } from './authorName'
+import { createAnnotCatalog, readSubjects } from './catalog'
+import { HighlighterBar } from './HighlighterBar'
+import { IconAnnotEdit, IconAnnotList } from './icons'
+import { MarkupStrip, type StripAnchor } from './MarkupStrip'
 import {
   deleteMarkupOps,
-  highlightPenAction,
-  isLineMarkup,
+  liveSavedMarkups,
   markupAt,
   markupColorOf,
-  markupTypeOf,
+  markupPageOf,
   paintOps,
-  recolorTargets,
   savedOf,
-  selectionMarkupState,
-  toggleMarkupOps,
   type MarkupMatch,
   type MarkupWorld,
 } from './markupOps'
-import { newNoteOp, noteDeleteOps, noteEditOps, pageThreads, replyOp } from './noteOps'
 import {
+  findNoteLinks,
+  lastLineQuad,
+  linkedDeleteOps,
+  linkedNoteOps,
+  noteAnchorFor,
+  NOTE_LINK_HIGHLIGHT,
+  type NoteLink,
+} from './noteLink'
+import { newNoteOp, noteDeleteOps, noteEditOps, pageThreads, replyOp } from './noteOps'
+import { overlapPaintOps, planOverlapPaint } from './paintPlan'
+import { colorForKind, rememberSlotChoice, type PenSlot } from './penSlots'
+import {
+  loadAreaKindNoticeShown,
   loadAuthor,
-  loadHighlightPens,
-  loadLineMarkupColors,
+  loadLastSlotByKind,
+  loadPenSlots,
+  loadSelectedPenSlot,
+  saveAreaKindNoticeShown,
   saveAuthor,
-  saveHighlightPens,
-  saveLineMarkupColors,
+  saveLastSlotByKind,
+  savePenSlots,
+  saveSelectedPenSlot,
 } from './prefs'
 
-interface Selection {
+/**
+ * How long (ms) a view-mode action waits for edit mode after asking for it; later, it
+ * is dropped rather than done out of the blue. Tunable.
+ */
+export const PENDING_VIEW_ACTION_MS = 1500
+
+interface MarkupSelection {
   readonly pageIndex: number
   readonly quads: number[][]
-  /** A finger is still dragging it: the bar waits. */
-  readonly dragging: boolean
 }
 
-type ColorRow = MarkupType | null
+/** What a long-press menu entry does to the selected text. */
+type SelectionWork = MarkupType | 'memo'
 
-const LINE_TOOLS: readonly {
-  type: LineMarkupType
-  label: MobileStringKey
-  Icon: typeof IconAnnotUnderline
-}[] = [
-  { type: 'underline', label: 'pdfAnnotUnderline', Icon: IconAnnotUnderline },
-  { type: 'squiggly', label: 'pdfAnnotSquiggly', Icon: IconAnnotSquiggly },
-  { type: 'strikeout', label: 'pdfAnnotStrikeout', Icon: IconAnnotStrikeout },
-]
-
-const MARKUP_LABEL: Readonly<Record<MarkupType, MobileStringKey>> = {
-  highlight: 'pdfAnnotHighlight',
-  underline: 'pdfAnnotUnderline',
-  squiggly: 'pdfAnnotSquiggly',
-  strikeout: 'pdfAnnotStrikeout',
+/** A new memo's place; `quads` makes it a memo linked to that selected text. */
+interface NoteDraft {
+  readonly pageIndex: number
+  readonly at: [number, number]
+  readonly quads?: number[][]
 }
 
-const cssRgb = (c: readonly number[]): string =>
-  `rgb(${c.map((v) => Math.round(v * 255)).join(', ')})`
+/** The paint being dragged: its page and stroke. */
+interface Dragged {
+  readonly pageIndex: number
+  readonly stroke: PaintStroke
+}
 
-function Swatches(props: {
-  readonly current: Rgb | null
-  readonly label: (n: number) => string
-  readonly onPick: (color: Rgb) => void
-}) {
-  return (
-    <>
-      {MARKUP_PALETTE.map((p, i) => (
-        <Swatch
-          key={p.hex}
-          color={p.hex}
-          label={props.label(i + 1)}
-          selected={props.current ? sameColor(props.current, p.color) : false}
-          onSelect={() => props.onPick([...p.color])}
-        />
-      ))}
-    </>
-  )
+/** The tapped markup with its edit strip's place. */
+interface StripTarget {
+  readonly match: MarkupMatch
+  readonly anchor: StripAnchor
+}
+
+const areaQuad = ([x1, y1, x2, y2]: readonly number[]): number[] => {
+  const lo = Math.min(x1!, x2!)
+  const hi = Math.max(x1!, x2!)
+  const bottom = Math.min(y1!, y2!)
+  const top = Math.max(y1!, y2!)
+  return [lo, top, hi, top, lo, bottom, hi, bottom]
+}
+
+const quadsOf = (m: MarkupMatch): number[][] => ('pending' in m ? m.pending.quads : m.saved.quads)
+
+const sameMarkup = (a: MarkupMatch, b: MarkupMatch): boolean =>
+  'pending' in a
+    ? 'pending' in b && a.pending.id === b.pending.id
+    : 'saved' in b && a.saved.objNum === b.saved.objNum
+
+/** The bounds of a markup's quads, PDF user space [x1, y1, x2, y2]. */
+function boundsOf(m: MarkupMatch): [number, number, number, number] {
+  const rects = quadsOf(m).map((q) => quadToRect([...q]))
+  return [
+    Math.min(...rects.map((r) => r[0])),
+    Math.min(...rects.map((r) => r[1])),
+    Math.max(...rects.map((r) => r[2])),
+    Math.max(...rects.map((r) => r[3])),
+  ]
 }
 
 export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   const { model, editing, toolActive, activeTool, services, t, edits } = ctx
   const [version, bump] = useReducer((n: number) => n + 1, 0)
   const catalog = useMemo(() => createAnnotCatalog(model, bump), [model])
-  const [surfaceMode, setSurfaceMode] = useState<'select' | 'note'>('select')
-  const [selection, setSelection] = useState<Selection | null>(null)
-  const [colorRow, setColorRow] = useState<ColorRow>(null)
-  const [pens, setPens] = useState<Rgb[]>(loadHighlightPens)
-  const [penIndex, setPenIndex] = useState(0)
-  const [lineColors, setLineColors] = useState(loadLineMarkupColors)
-  const [markupSheet, setMarkupSheet] = useState<MarkupMatch | null>(null)
-  const [noteDraft, setNoteDraft] = useState<{ pageIndex: number; at: [number, number] } | null>(
-    null,
-  )
+  const { isTablet } = useViewportLayout()
+  const [memoArmed, setMemoArmed] = useState(false)
+  const [slots, setSlots] = useState<PenSlot[]>(loadPenSlots)
+  const [selectedSlot, setSelectedSlot] = useState(loadSelectedPenSlot)
+  const [lastByKind, setLastByKind] = useState(loadLastSlotByKind)
+  const [slotEditorOpen, setSlotEditorOpen] = useState(false)
+  const [dragged, setDragged] = useState<Dragged | null>(null)
+  const [strip, setStrip] = useState<StripTarget | null>(null)
+  const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null)
   const [thread, setThread] = useState<{ pageIndex: number; rootKey: string } | null>(null)
   const [savedAuthor, setSavedAuthor] = useState(loadAuthor)
   const [author, setAuthor] = useState(savedAuthor)
+  // the name field is open: no name remembered yet, or [Change] was pressed
+  const [changingAuthor, setChangingAuthor] = useState(false)
   const [text, setText] = useState('')
+  const textRef = useRef<HTMLTextAreaElement>(null)
   const [editingItem, setEditingItem] = useState<string | null>(null)
+  const [listOpen, setListOpen] = useState(false)
+  // the place a list row led to, marked briefly (n: a new mark restarts its time)
+  const [flash, setFlash] = useState<{
+    pageIndex: number
+    rect: [number, number, number, number]
+    n: number
+  } | null>(null)
+  const viewerRef = useRef(ctx.viewer)
+  viewerRef.current = ctx.viewer
 
   const editingRef = useRef(editing)
   editingRef.current = editing
+  // the memo [Edit] asked to change while viewing: opened once editing is on
+  const pendingEditThread = useRef<{ pageIndex: number; rootKey: string } | null>(null)
+  // a view-mode long-press entry, captured with its selection before the switch to edit
+  // clears the selection: done once when editing is on
+  const pendingSelectionWork = useRef<{ work: SelectionWork; sel: MarkupSelection } | null>(null)
+  const doSelectionWorkRef = useRef<(work: SelectionWork, sel: MarkupSelection) => void>(() => {})
+  // drops both pending view actions when edit mode is slow to come (or never comes)
+  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearPending = useCallback(() => {
+    if (pendingTimer.current !== null) clearTimeout(pendingTimer.current)
+    pendingTimer.current = null
+    pendingEditThread.current = null
+    pendingSelectionWork.current = null
+  }, [])
+  // a long-press entry dropped by the wait (not by a reload or a newer action) is told:
+  // the press did nothing, so the reader knows to press again
+  const tellDropRef = useRef<() => void>(() => {})
+  tellDropRef.current = () => services.showToast(t('pdfAnnotViewActionDropped'))
+  const armPending = (kind: 'selection' | 'thread') => {
+    if (pendingTimer.current !== null) clearTimeout(pendingTimer.current)
+    pendingTimer.current = setTimeout(() => {
+      const dropsSelectionWork = kind === 'selection' && pendingSelectionWork.current !== null
+      clearPending()
+      if (dropsSelectionWork) tellDropRef.current()
+    }, PENDING_VIEW_ACTION_MS)
+  }
+  useEffect(() => clearPending, [clearPending])
+  // "this page is all but empty of text: boxes" is said once per opened document
+  const areaNoticeShown = useRef(false)
 
   // /T of every new markup and note: the device's memo name, else the PC default
   useEffect(() => {
     if (savedAuthor) services.setRequestExtras({ annotationAuthor: savedAuthor })
   }, [savedAuthor, services])
 
-  // the tool going off ends its selection and surface; leaving edit closes the editors
+  // the tool going off ends its drag, window and memo placing; leaving edit closes the editors
   useEffect(() => {
     if (toolActive) return
-    setSelection(null)
-    setColorRow(null)
-    setSurfaceMode('select')
+    setDragged(null)
+    setSlotEditorOpen(false)
+    setMemoArmed(false)
     catalog.dropRuns()
   }, [toolActive, catalog])
   useEffect(() => {
-    if (editing) return
-    setMarkupSheet(null)
-    setNoteDraft(null)
-    setEditingItem(null)
-  }, [editing])
+    if (!editing) {
+      setStrip(null)
+      setNoteDraft(null)
+      setEditingItem(null)
+      return
+    }
+    const pending = pendingEditThread.current
+    const work = pendingSelectionWork.current
+    clearPending()
+    if (pending) setThread(pending)
+    if (work) doSelectionWorkRef.current(work.work, work.sel)
+  }, [editing, clearPending])
+  // the strip belongs to the no-tool and highlighter states only
+  useEffect(() => {
+    if (activeTool !== null && activeTool !== 'highlighter') setStrip(null)
+  }, [activeTool])
   // a reloaded document (after a save) has new annotations and object numbers
   useEffect(() => {
-    setSelection(null)
-    setMarkupSheet(null)
+    setDragged(null)
+    setStrip(null)
     setThread(null)
-  }, [model])
+    clearPending()
+  }, [model, clearPending])
 
   const world = useCallback(
     (): MarkupWorld => ({
@@ -190,104 +285,248 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     [dispatch, services],
   )
 
-  type MarkupSelection = Pick<Selection, 'pageIndex' | 'quads'>
-  const selectionMap = (sel: MarkupSelection) => new Map([[sel.pageIndex, sel.quads]])
+  const showAreaNotice = useCallback(() => {
+    if (areaNoticeShown.current) return
+    areaNoticeShown.current = true
+    services.showToast(t('pdfAnnotAreaNotice'))
+  }, [services, t])
 
-  const applyPen = async (index: number, direct?: MarkupSelection) => {
-    const sel = direct ?? selection
-    const pen = pens[index]
-    if (!editingRef.current || !sel?.quads.length || !pen) return
+  const slotRef = useRef<PenSlot | undefined>(undefined)
+  slotRef.current = slots[selectedSlot]
+
+  /** Paint a finished drag with the chosen slot (spec 3.2), then drop the preview. */
+  const paintStroke = useCallback(
+    async (pageIndex: number, stroke: PaintStroke) => {
+      const slot = slotRef.current
+      try {
+        if (!editingRef.current || !slot) return
+        await catalog.ensureSaved(pageIndex)
+        if (!editingRef.current || services.getModel() !== model) return
+        if (stroke.kind === 'area') {
+          const box = areaHighlightInput(pageIndex, stroke.rect, slot.color)
+          if (!box) return
+          if (areaKindNotice(slot.kind) && !loadAreaKindNoticeShown()) {
+            saveAreaKindNoticeShown()
+            services.showToast(t('pdfAnnotAreaKindNotice'))
+          }
+          const plan = planOverlapPaint(world(), {
+            pageIndex,
+            quads: box.quads,
+            type: 'highlight',
+            color: slot.color,
+          })
+          await paintPlanned(plan, slot.color)
+          return
+        }
+        const plan = planOverlapPaint(world(), {
+          pageIndex,
+          quads: stroke.quads,
+          type: slot.kind,
+          color: slot.color,
+        })
+        await paintPlanned(plan, slot.color)
+      } finally {
+        setDragged((d) => (d?.pageIndex === pageIndex ? null : d))
+      }
+    },
+    // paintPlanned reads only stable refs and callbacks
+    [catalog, services, model, world, t], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  /** One dispatch for a plan, with the /Subj of saved marks it recolors. */
+  const paintPlanned = async (plan: ReturnType<typeof planOverlapPaint>, color: Rgb) => {
+    const source = services.getModel()
+    const subjects =
+      plan.savedNeedingSubjects.length > 0
+        ? await readSubjects(source.originalBytes, plan.savedNeedingSubjects)
+        : new Map<number, string>()
+    if (source !== services.getModel()) return
+    const ops = overlapPaintOps(plan, color, subjects)
+    if (ops.length > 0) dispatch(ops)
+  }
+
+  /**
+   * A long-press menu type entry (spec 3.4): the color of the slot last chosen for
+   * that type, by the overlap rules (never removes; a touched mark of the type is
+   * recolored whole; only uncovered text gets a new mark).
+   */
+  const paintSelection = async (type: MarkupType, sel: MarkupSelection) => {
+    if (!editingRef.current || !sel.quads.length) return
     await catalog.ensureSaved(sel.pageIndex)
     if (!editingRef.current || services.getModel() !== model) return
-    setPenIndex(index)
-    const action = highlightPenAction(world(), selectionMap(sel), pen)
-    if (action.kind === 'remove') {
-      dispatch(action.ops)
-      if (!direct) setColorRow(null)
-      return
-    }
-    if (!direct) setColorRow('highlight')
-    await paint(pen, action.recolor, action.add)
+    const color = colorForKind(type, slots, lastByKind)
+    const plan = planOverlapPaint(world(), {
+      pageIndex: sel.pageIndex,
+      quads: sel.quads,
+      type,
+      color,
+    })
+    await paintPlanned(plan, color)
   }
 
-  const applyLine = async (type: LineMarkupType, direct?: MarkupSelection) => {
-    const sel = direct ?? selection
-    if (!editingRef.current || !sel?.quads.length) return
-    await catalog.ensureSaved(sel.pageIndex)
-    if (!editingRef.current || services.getModel() !== model) return
-    const { ops, result } = toggleMarkupOps(world(), selectionMap(sel), type, lineColors[type])
-    dispatch(ops)
-    if (!direct) setColorRow(result === 'added' ? type : null)
-  }
-
-  /** A swatch of the color row: remember it, then recolor that markup on the selection. */
-  const pickRowColor = async (color: Rgb) => {
-    const sel = selection
-    const type = colorRow
-    if (!editingRef.current || !sel || !type) return
-    if (isLineMarkup(type)) {
-      const next = { ...lineColors, [type]: color }
-      setLineColors(next)
-      saveLineMarkupColors(next)
-    } else {
-      const next = pens.map((p, i) => (i === penIndex ? color : p))
-      setPens(next)
-      saveHighlightPens(next)
-    }
-    const targets = recolorTargets(world(), selectionMap(sel), type, color)
-    if (targets.length > 0) await paint(color, targets, [])
-  }
-
-  const noteFromSelection = () => {
-    const sel = selection
-    const last = sel?.quads[sel.quads.length - 1]
-    if (!sel || !last) return
-    const [, , x2, y2] = quadToRect(last)
-    setSelection(null)
-    setColorRow(null)
+  /** The memo windows start empty, with the remembered name (asked when there is none). */
+  const resetComposer = () => {
     setText('')
-    setNoteDraft({ pageIndex: sel.pageIndex, at: [x2, y2] })
+    setEditingItem(null)
+    setAuthor(savedAuthor)
+    setChangingAuthor(false)
   }
+  const resetComposerRef = useRef(resetComposer)
+  resetComposerRef.current = resetComposer
+
+  /** A linked memo's place: right of the text on the last line, in the page margin. */
+  const linkedAnchor = async (
+    pageIndex: number,
+    quads: readonly number[][],
+  ): Promise<[number, number] | null> => {
+    const last = lastLineQuad(quads)
+    if (!last) return null
+    const runs = await catalog.ensureRuns(pageIndex)
+    return noteAnchorFor(last, ctx.pageGeom(pageIndex), runs)
+  }
+
+  /** The long-press menu's [Memo]: the new-memo window, then a memo linked to the text. */
+  const startLinkedMemo = async (sel: MarkupSelection) => {
+    if (!editingRef.current || !lastLineQuad(sel.quads)) return
+    // the saved markups decide whether the memo's light highlight is needed
+    await catalog.ensureSaved(sel.pageIndex)
+    const at = await linkedAnchor(sel.pageIndex, sel.quads)
+    if (!editingRef.current || services.getModel() !== model || !at) return
+    resetComposer()
+    setNoteDraft({ pageIndex: sel.pageIndex, at, quads: sel.quads })
+  }
+
+  const doSelectionWork = (work: SelectionWork, sel: MarkupSelection) => {
+    if (work === 'memo') void startLinkedMemo(sel)
+    else void paintSelection(work, sel)
+  }
+  doSelectionWorkRef.current = doSelectionWork
+
+  const selectionAction = (id: string, label: string, work: SelectionWork, more = false) => ({
+    id,
+    label,
+    ...(more ? { more } : {}),
+    run: (sel: PdfSelectedText) => doSelectionWork(work, sel),
+  })
+
+  /** While viewing: remember the work with its selection, then switch to edit (done there). */
+  const viewSelectionAction = (
+    id: string,
+    label: string,
+    work: SelectionWork,
+  ): PdfSelectionAction => ({
+    id,
+    label,
+    run: (sel) => {
+      if (!sel.quads.length) return
+      pendingSelectionWork.current = {
+        work,
+        sel: { pageIndex: sel.pageIndex, quads: sel.quads.map((q) => [...q]) },
+      }
+      armPending('selection')
+      ctx.enterEdit()
+    },
+  })
 
   const ensureSaved = useCallback((i: number) => void catalog.ensureSaved(i), [catalog])
   const ensureRuns = useCallback((i: number) => void catalog.ensureRuns(i), [catalog])
 
-  const onSelect = useCallback((pageIndex: number, quads: number[][] | null, dragging: boolean) => {
-    setColorRow(null)
-    setSelection(quads ? { pageIndex, quads, dragging } : null)
+  const onPaintMove = useCallback(
+    (pageIndex: number, stroke: PaintStroke | null) => {
+      if (stroke?.kind === 'area') showAreaNotice()
+      setDragged(stroke ? { pageIndex, stroke } : null)
+    },
+    [showAreaNotice],
+  )
+
+  const onPaintEnd = useCallback(
+    (pageIndex: number, stroke: PaintStroke) => {
+      setDragged({ pageIndex, stroke })
+      void paintStroke(pageIndex, stroke)
+    },
+    [paintStroke],
+  )
+
+  /** The memo linked to a markup (noteLink.ts), from the current edits and saved notes. */
+  const linkOf = useCallback(
+    (match: MarkupMatch): NoteLink | null => {
+      const pageIndex = markupPageOf(match)
+      const w = world()
+      const markups: MarkupMatch[] = [
+        ...w.edits.markups.filter((m) => m.pageIndex === pageIndex).map((m) => ({ pending: m })),
+        ...liveSavedMarkups(w, pageIndex).map((a) => ({ saved: a })),
+      ]
+      const roots = pageThreads(w.edits, pageIndex, catalog.saved(pageIndex)?.notes ?? [])
+      return findNoteLinks(markups, roots).find((l) => sameMarkup(l.markup, match)) ?? null
+    },
+    [world, catalog],
+  )
+
+  /** Open the strip beside a markup; false when its place on screen is unknown. */
+  const openStrip = useCallback((match: MarkupMatch, place: PlaceInStage): boolean => {
+    const anchor = place(boundsOf(match))
+    if (!anchor) return false
+    setStrip({ match, anchor })
+    return true
   }, [])
 
   const onTap = useCallback(
-    (pageIndex: number, at: [number, number], slack: number) => {
-      setSelection(null)
-      setColorRow(null)
-      const runs = catalog.runs(pageIndex)
+    (
+      pageIndex: number,
+      at: [number, number],
+      slack: number,
+      sparse: boolean,
+      place: PlaceInStage,
+    ) => {
       const hit = markupAt(world(), pageIndex, at[0], at[1], slack)
       if (hit) {
-        setMarkupSheet(hit)
+        openStrip(hit, place)
         return
       }
-      if (runs && runs.length === 0) services.showToast(t('pdfAnnotNoText'))
+      if (sparse) showAreaNotice()
     },
-    [catalog, world, services, t],
+    [world, showAreaNotice, openStrip],
   )
 
+  // no tool on: editing opens a markup's strip; viewing opens only a linked memo
+  const onQuietTap = useCallback(
+    (pageIndex: number, at: [number, number], slack: number, place: PlaceInStage): boolean => {
+      const hit = markupAt(world(), pageIndex, at[0], at[1], slack)
+      if (!hit) return false
+      if (editingRef.current) return openStrip(hit, place)
+      const link = linkOf(hit)
+      if (!link) return false
+      resetComposerRef.current()
+      setThread({ pageIndex, rootKey: link.note.key })
+      return true
+    },
+    [world, openStrip, linkOf],
+  )
+
+  // [Memo] places one note where the press was (no link), then the tool paints again
   const onNoteAt = useCallback((pageIndex: number, at: [number, number]) => {
-    setText('')
+    setMemoArmed(false)
+    resetComposerRef.current()
     setNoteDraft({ pageIndex, at })
   }, [])
 
   const onOpenThread = useCallback((pageIndex: number, rootKey: string) => {
-    setText('')
-    setEditingItem(null)
+    resetComposerRef.current()
     setThread({ pageIndex, rootKey })
   }, [])
 
-  const rememberAuthor = (name: string): string => {
-    const trimmed = name.trim()
+  /**
+   * The name a new comment is written with: the open name field's value (remembered on
+   * the device when not empty; empty leaves the PC default and asks again next time),
+   * else the remembered name.
+   */
+  const rememberAuthor = (): string => {
+    if (savedAuthor && !changingAuthor) return savedAuthor
+    const trimmed = author.trim()
     if (trimmed) {
       saveAuthor(trimmed)
       setSavedAuthor(trimmed)
+      setChangingAuthor(false)
     }
     return trimmed
   }
@@ -296,17 +535,32 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     const draft = noteDraft
     const contents = text.trim()
     if (!draft || !contents) return
-    const name = rememberAuthor(author)
-    const ok = dispatch([
-      newNoteOp({
-        id: services.newId(),
-        pageIndex: draft.pageIndex,
-        at: draft.at,
-        contents,
-        author: name,
-        now: Date.now(),
-      }),
-    ])
+    const name = rememberAuthor()
+    const ok = dispatch(
+      draft.quads
+        ? // a memo on selected text: its light highlight and the memo in one step
+          linkedNoteOps({
+            world: world(),
+            pageIndex: draft.pageIndex,
+            quads: draft.quads,
+            noteId: services.newId(),
+            contents,
+            author: name,
+            now: Date.now(),
+            page: ctx.pageGeom(draft.pageIndex),
+            runs: catalog.runs(draft.pageIndex) ?? [],
+          })
+        : [
+            newNoteOp({
+              id: services.newId(),
+              pageIndex: draft.pageIndex,
+              at: draft.at,
+              contents,
+              author: name,
+              now: Date.now(),
+            }),
+          ],
+    )
     if (!ok) return
     setNoteDraft(null)
     setText('')
@@ -337,7 +591,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
       setText('')
       return
     }
-    const name = rememberAuthor(author)
+    const name = rememberAuthor()
     if (
       dispatch([
         replyOp({
@@ -357,189 +611,180 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     if (threadRoot && item.key === threadRoot.key) setThread(null)
   }
 
-  // ── the bar over the stage ──
-  const selState = useMemo(
-    () => (selection ? selectionMarkupState(world(), selectionMap(selection)) : null),
-    // edits and loaded saved annots change the pressed buttons
-    [selection, edits, version, world], // eslint-disable-line react-hooks/exhaustive-deps
+  // ── the highlighter bar in the edit bar's place ──
+  const pressSlot = (index: number) => {
+    if (index === selectedSlot) {
+      setSlotEditorOpen((open) => !open)
+      return
+    }
+    setSlotEditorOpen(false)
+    setSelectedSlot(index)
+    saveSelectedPenSlot(index)
+    const last = rememberSlotChoice(lastByKind, slots, index)
+    setLastByKind(last)
+    saveLastSlotByKind(last)
+  }
+
+  const changeSlot = (index: number, slot: PenSlot) => {
+    const next = slots.map((s, i) => (i === index ? slot : s))
+    setSlots(next)
+    savePenSlots(next)
+    const last = rememberSlotChoice(lastByKind, next, index)
+    setLastByKind(last)
+    saveLastSlotByKind(last)
+  }
+
+  const barOn = editing && toolActive
+  const bar = barOn && (
+    <HighlighterBar
+      t={t}
+      slots={slots}
+      selected={selectedSlot}
+      editorOpen={slotEditorOpen}
+      memoArmed={memoArmed}
+      onSlotPress={pressSlot}
+      onSlotChange={changeSlot}
+      onEditorClose={() => setSlotEditorOpen(false)}
+      onMemoPress={() => {
+        setSlotEditorOpen(false)
+        setMemoArmed((on) => !on)
+      }}
+      onClose={() => ctx.setActiveTool(null)}
+    />
   )
 
-  const showSelectionBar = editing && toolActive && selection !== null && !selection.dragging
-  const rowColor: Rgb | null =
-    colorRow && selState
-      ? (selState.colors.get(colorRow) ??
-        (colorRow === 'highlight' ? (pens[penIndex] ?? null) : lineColors[colorRow]))
+  const slot = slots[selectedSlot]
+  const previewOf = (pageIndex: number): AnnotPreview | null => {
+    // the light highlight a new linked memo adds (only where nothing marks the text yet),
+    // shown while its window is open so the chosen text stays marked
+    if (noteDraft?.quads && noteDraft.pageIndex === pageIndex && editing) {
+      const add = linkedNoteOps({
+        world: world(),
+        pageIndex,
+        quads: noteDraft.quads,
+        noteId: 'preview',
+        contents: '',
+        author: '',
+        now: 0,
+        page: ctx.pageGeom(pageIndex),
+      }).find((op) => op.op === 'addMarkup')
+      return add
+        ? {
+            type: 'highlight',
+            color: NOTE_LINK_HIGHLIGHT,
+            quads: (add.markup as MarkupInput).quads,
+          }
+        : null
+    }
+    if (!dragged || dragged.pageIndex !== pageIndex || !slot) return null
+    return dragged.stroke.kind === 'area'
+      ? { type: 'highlight', color: slot.color, quads: [areaQuad(dragged.stroke.rect)] }
+      : { type: slot.kind, color: slot.color, quads: dragged.stroke.quads }
+  }
+
+  const stripLink = strip ? linkOf(strip.match) : null
+  const stripAuthor =
+    strip && 'saved' in strip.match
+      ? (catalog.authors(strip.match.saved.pageIndex)?.get(strip.match.saved.objNum) ?? null)
       : null
-
-  const toolBar = editing && toolActive && (
-    <div className="m-pdf-annot-bar" role="toolbar" data-testid="pdf-annot-bar">
-      {showSelectionBar ? (
-        <>
-          <div className="m-pdf-annot-row">
-            {pens.map((pen, i) => {
-              const pressed = selState?.colors.get('highlight')
-              return (
-                <IconButton
-                  key={i}
-                  type="button"
-                  className="m-pdf-annot-btn"
-                  label={t('pdfAnnotPen', { n: i + 1 })}
-                  pressed={pressed ? sameColor(pressed, pen) : false}
-                  data-testid={`pdf-annot-pen-${i}`}
-                  onClick={() => void applyPen(i)}
-                  icon={<span className="m-pdf-annot-pen" style={{ background: cssRgb(pen) }} />}
-                />
-              )
-            })}
-            {LINE_TOOLS.map(({ type, label, Icon }) => (
-              <IconButton
-                key={type}
-                type="button"
-                className="m-pdf-annot-btn"
-                label={selState?.active.has(type) ? t('pdfAnnotRemove') : t(label)}
-                pressed={selState?.active.has(type) ?? false}
-                data-testid={`pdf-annot-${type}`}
-                onClick={() => void applyLine(type)}
-                icon={<Icon size={iconPx('m')} />}
-              />
-            ))}
-            <IconButton
-              type="button"
-              className="m-pdf-annot-btn"
-              label={t('memoAdd')}
-              data-testid="pdf-annot-note"
-              onClick={noteFromSelection}
-              icon={<IconAnnotNote size={iconPx('m')} />}
-            />
-            <IconButton
-              type="button"
-              className="m-pdf-annot-btn"
-              label={t('pdfAnnotClearSelection')}
-              data-testid="pdf-annot-clear"
-              onClick={() => {
-                setSelection(null)
-                setColorRow(null)
-              }}
-              icon={<IconAnnotClose size={iconPx('m')} />}
-            />
-          </div>
-          {colorRow && (
-            <div
-              className="m-pdf-annot-row"
-              role="group"
-              aria-label={t(MARKUP_LABEL[colorRow])}
-              data-testid="pdf-annot-color-row"
-            >
-              <Swatches
-                current={rowColor}
-                label={(n) => t('pdfAnnotColor', { n })}
-                onPick={(color) => void pickRowColor(color)}
-              />
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <ChoiceGroup
-            layout="row"
-            label={t('pdfEditHighlighter')}
-            value={surfaceMode}
-            onChange={(mode) => {
-              setSurfaceMode(mode)
-              if (mode === 'note') setSelection(null)
-            }}
-            options={[
-              {
-                value: 'select',
-                label: t('pdfAnnotModeSelect'),
-                icon: <IconAnnotSelectText size={iconPx('m')} />,
-                testId: 'pdf-annot-mode-select',
-              },
-              {
-                value: 'note',
-                label: t('pdfAnnotModeNote'),
-                icon: <IconAnnotNote size={iconPx('m')} />,
-                testId: 'pdf-annot-mode-note',
-              },
-            ]}
-          />
-          <p className="m-pdf-annot-hint">
-            {surfaceMode === 'select' ? t('pdfAnnotHintSelect') : t('pdfAnnotHintNote')}
-          </p>
-        </>
-      )}
-    </div>
+  const stripNode = strip && editing && (
+    <MarkupStrip
+      t={t}
+      anchor={strip.anchor}
+      color={markupColorOf(strip.match)}
+      author={stripAuthor}
+      linked={stripLink !== null}
+      onClose={() => setStrip(null)}
+      onPick={(color) => {
+        const target = strip.match
+        setStrip(null)
+        if (sameColor(markupColorOf(target), color)) return
+        void paint(color, [target], [])
+      }}
+      onMemo={() => {
+        const target = strip.match
+        setStrip(null)
+        const pageIndex = markupPageOf(target)
+        if (stripLink) {
+          onOpenThread(pageIndex, stripLink.note.key)
+          return
+        }
+        // a memo right of the markup's last line, linked to it (the markup is already there)
+        void (async () => {
+          const at = await linkedAnchor(pageIndex, quadsOf(target))
+          if (!editingRef.current || services.getModel() !== model || !at) return
+          resetComposer()
+          setNoteDraft({ pageIndex, at })
+        })()
+      }}
+      onDelete={() => {
+        const target = strip.match
+        setStrip(null)
+        dispatch(stripLink ? linkedDeleteOps(stripLink) : deleteMarkupOps(target))
+      }}
+    />
   )
 
-  const markupColor = markupSheet ? markupColorOf(markupSheet) : null
-  const markupSheetNode = (
-    <Sheet
-      open={markupSheet !== null && editing}
-      title={markupSheet ? t(MARKUP_LABEL[markupTypeOf(markupSheet)]) : ''}
-      closeLabel={t('cancel')}
-      onClose={() => setMarkupSheet(null)}
-      testId="pdf-annot-markup-sheet"
-    >
-      <div className="m-pdf-annot-sheet">
-        <div className="m-pdf-annot-swatches" role="group" aria-label={t('pdfAnnotMarkupTitle')}>
-          <Swatches
-            current={markupColor}
-            label={(n) => t('pdfAnnotColor', { n })}
-            onPick={(color) => {
-              const target = markupSheet
-              setMarkupSheet(null)
-              if (!target || (markupColor && sameColor(markupColor, color))) return
-              void paint(color, [target], [])
-            }}
-          />
-        </div>
-        <Button
-          type="button"
-          variant="danger"
-          data-testid="pdf-annot-sheet-delete"
-          onClick={() => {
-            const target = markupSheet
-            setMarkupSheet(null)
-            if (target) dispatch(deleteMarkupOps(target))
-          }}
-        >
-          {t('pdfAnnotRemove')}
-        </Button>
-      </div>
-    </Sheet>
-  )
-
-  const authorField = (
+  // the name: a field while none is remembered (or [Change] was pressed), else one line
+  const nameOpen = !savedAuthor || changingAuthor
+  const authorField = nameOpen && (
     <input
       className="mobile-input"
       value={author}
       onChange={(event) => setAuthor(event.target.value)}
-      aria-label={t('memoAuthor')}
-      placeholder={t('memoAuthor')}
+      aria-label={t('pdfAnnotAuthorPrompt')}
+      placeholder={t('pdfAnnotAuthorPrompt')}
+      autoComplete="name"
       data-testid="pdf-annot-author"
     />
   )
+  const authorLine = !nameOpen && (
+    <p className="m-pdf-annot-author-line" data-testid="pdf-annot-author-line">
+      <span className="m-pdf-annot-author-name">{t('pdfAnnotSavedAs', { name: savedAuthor })}</span>
+      <span aria-hidden="true">·</span>
+      <button
+        type="button"
+        className="m-pdf-annot-author-change"
+        data-testid="pdf-annot-author-change"
+        onClick={() => {
+          setAuthor(savedAuthor)
+          setChangingAuthor(true)
+        }}
+      >
+        {t('pdfAnnotChangeAuthor')}
+      </button>
+    </p>
+  )
+
+  // the text field takes the focus when a memo window opens, without scrolling anything
+  const noteOpen = noteDraft !== null && editing
+  useEffect(() => {
+    if (noteOpen) textRef.current?.focus({ preventScroll: true })
+  }, [noteOpen, noteDraft])
 
   const noteSheetNode = (
     <Sheet
-      open={noteDraft !== null && editing}
-      title={t('pdfAnnotNewNote')}
+      open={noteOpen}
+      title={t('memoTitle')}
       closeLabel={t('cancel')}
       onClose={() => setNoteDraft(null)}
+      initialDetent="auto"
       testId="pdf-annot-note-sheet"
     >
-      <div className="m-pdf-annot-sheet">
+      <div className="m-pdf-annot-sheet m-pdf-annot-memo">
         {authorField}
         <textarea
+          ref={textRef}
           className="mobile-input m-pdf-annot-text"
           value={text}
           onChange={(event) => setText(event.target.value)}
           aria-label={t('memoPlaceholder')}
           placeholder={t('memoPlaceholder')}
-          rows={3}
+          rows={2}
           data-testid="pdf-annot-note-text"
         />
-        <div className="m-pdf-annot-actions">
+        <div className="m-pdf-annot-memo-foot">
+          {authorLine}
           <Button
             type="button"
             variant="primary"
@@ -547,7 +792,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
             onClick={addNote}
             data-testid="pdf-annot-note-add"
           >
-            {t('memoAdd')}
+            {t('pdfAnnotAddNote')}
           </Button>
         </div>
       </div>
@@ -564,48 +809,69 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
         setThread(null)
         setEditingItem(null)
       }}
+      initialDetent="auto"
       testId="pdf-annot-thread-sheet"
     >
-      <div className="m-pdf-annot-sheet">
+      <div className="m-pdf-annot-sheet m-pdf-annot-memo">
         <ul className="m-pdf-annot-thread">
-          {threadItems.map(({ item, depth }) => (
-            <li
-              key={item.key}
-              className="m-pdf-annot-comment"
-              data-reply={depth > 0 ? 'true' : undefined}
-              data-testid={`pdf-annot-comment-${item.key}`}
-            >
-              <span className="m-pdf-annot-meta">
-                {item.author}
-                {item.timeMs !== null ? ` · ${new Date(item.timeMs).toLocaleDateString()}` : ''}
-              </span>
-              <span className="m-pdf-annot-body">{item.contents}</span>
-              {editing && (
-                <div className="m-pdf-annot-actions">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    data-testid={`pdf-annot-edit-${item.key}`}
-                    onClick={() => {
-                      setEditingItem(item.key)
-                      setText(item.contents)
-                    }}
-                  >
-                    {t('memoEdit')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    data-testid={`pdf-annot-delete-${item.key}`}
-                    onClick={() => deleteItem(item)}
-                  >
-                    {t('memoDelete')}
-                  </Button>
-                </div>
-              )}
-            </li>
-          ))}
+          {threadItems.map(({ item, depth }) => {
+            const who = shownAuthor(item.author)
+            const when = item.timeMs !== null ? new Date(item.timeMs).toLocaleDateString() : null
+            const meta = [who, when].filter((part) => part !== null).join(' · ')
+            return (
+              <li
+                key={item.key}
+                className="m-pdf-annot-comment"
+                data-reply={depth > 0 ? 'true' : undefined}
+                data-testid={`pdf-annot-comment-${item.key}`}
+              >
+                {meta && <span className="m-pdf-annot-meta">{meta}</span>}
+                <span className="m-pdf-annot-body">{item.contents}</span>
+                {editing && (
+                  <div className="m-pdf-annot-actions">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      data-testid={`pdf-annot-edit-${item.key}`}
+                      onClick={() => {
+                        setEditingItem(item.key)
+                        setText(item.contents)
+                      }}
+                    >
+                      {t('memoEdit')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      data-testid={`pdf-annot-delete-${item.key}`}
+                      onClick={() => deleteItem(item)}
+                    >
+                      {t('memoDelete')}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
+        {!editing && ctx.canEdit && (
+          <div className="m-pdf-annot-actions">
+            <Button
+              type="button"
+              variant="secondary"
+              icon={<IconAnnotEdit size={iconPx('m')} />}
+              data-testid="pdf-annot-thread-edit"
+              onClick={() => {
+                // editing turns on a render later; the memo stays open and opens again then
+                pendingEditThread.current = thread
+                armPending('thread')
+                ctx.enterEdit()
+              }}
+            >
+              {t('pdfAnnotEditMemo')}
+            </Button>
+          </div>
+        )}
         {editing && (
           <div className="m-pdf-annot-composer">
             {editingItem === null && authorField}
@@ -622,7 +888,8 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
               rows={2}
               data-testid="pdf-annot-thread-text"
             />
-            <div className="m-pdf-annot-actions">
+            <div className="m-pdf-annot-memo-foot">
+              {editingItem === null && authorLine}
               {editingItem !== null && (
                 <Button
                   type="button"
@@ -651,49 +918,98 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     </Sheet>
   )
 
+  // ── the annotation list (spec 3.7) ──
+  useEffect(() => {
+    if (!flash) return
+    const timer = setTimeout(() => setFlash(null), ANNOT_LIST_FLASH_MS)
+    return () => clearTimeout(timer)
+  }, [flash])
+  const goToRow = (row: AnnotListRow) => {
+    setListOpen(false)
+    viewerRef.current?.scrollToPageRect(row.pageIndex, row.rect)
+    setFlash((prev) => ({ pageIndex: row.pageIndex, rect: row.rect, n: (prev?.n ?? 0) + 1 }))
+  }
+  const listSheetNode = (
+    <AnnotListSheet
+      open={listOpen}
+      model={model}
+      edits={edits}
+      editing={editing}
+      t={t}
+      onGo={goToRow}
+      onDelete={(row) => dispatch(annotListDeleteOps(row))}
+      onClose={() => setListOpen(false)}
+    />
+  )
+
   // pins stay out of the way of the other tools' surfaces
   const showPins = activeTool === null || activeTool === 'highlighter'
-  const surface = editing && toolActive ? surfaceMode : 'off'
+  const surface = barOn ? (memoArmed ? 'note' : 'paint') : 'off'
 
   return {
     blocksTextSelection: surface === 'note',
     textSelectionActions: [
+      selectionAction('highlight', t('pdfAnnotHighlight'), 'highlight'),
+      selectionAction('underline', t('pdfAnnotUnderline'), 'underline'),
+      selectionAction('memo', t('pdfAnnotMemo'), 'memo'),
+      selectionAction('strikeout', t('pdfAnnotStrikeout'), 'strikeout', true),
+      selectionAction('squiggly', t('pdfAnnotSquiggly'), 'squiggly', true),
+    ],
+    viewTextSelectionActions: [
+      viewSelectionAction('highlight', t('pdfAnnotHighlight'), 'highlight'),
+      viewSelectionAction('underline', t('pdfAnnotUnderline'), 'underline'),
+      viewSelectionAction('memo', t('pdfAnnotMemo'), 'memo'),
+    ],
+    // the bar takes the edit bar's place (one bottom bar, DESIGN.md); a wide window
+    // keeps its toolbar under the header, so hiding it there would move the pages
+    ...(bar && !isTablet ? { hideDefaultEditToolbar: true } : {}),
+    moreItems: [
       {
-        id: 'highlight',
-        label: t('pdfAnnotHighlight'),
-        run: (sel) => applyPen(penIndex, sel),
-      },
-      {
-        id: 'underline',
-        label: t('pdfAnnotUnderline'),
-        run: (sel) => applyLine('underline', sel),
+        id: 'pdfAnnotList',
+        label: t('pdfAnnotList'),
+        icon: <IconAnnotList size={iconPx('m')} />,
+        onPress: () => setListOpen(true),
       },
     ],
     stageExtras: (
       <>
-        {toolBar}
-        {markupSheetNode}
+        {bar}
+        {stripNode}
         {noteSheetNode}
         {threadSheetNode}
+        {listSheetNode}
       </>
     ),
     renderPageOverlay: (page) => (
-      <AnnotPageLayer
-        page={page}
-        edits={edits}
-        saved={catalog.saved(page.pageIndex)}
-        runs={catalog.runs(page.pageIndex)}
-        surface={surface}
-        showPins={showPins}
-        selection={selection?.pageIndex === page.pageIndex ? selection.quads : null}
-        ensureSaved={ensureSaved}
-        ensureRuns={ensureRuns}
-        onSelect={onSelect}
-        onTap={onTap}
-        onNoteAt={onNoteAt}
-        onOpenThread={onOpenThread}
-        openNoteLabel={t('pdfAnnotOpenNote')}
-      />
+      <>
+        <AnnotPageLayer
+          page={page}
+          edits={edits}
+          saved={catalog.saved(page.pageIndex)}
+          runs={catalog.runs(page.pageIndex)}
+          surface={surface}
+          showPins={showPins}
+          preview={previewOf(page.pageIndex)}
+          ensureSaved={ensureSaved}
+          ensureRuns={ensureRuns}
+          onPaintMove={onPaintMove}
+          onPaintEnd={onPaintEnd}
+          onTap={onTap}
+          listenTaps={activeTool === null}
+          onQuietTap={onQuietTap}
+          onNoteAt={onNoteAt}
+          onOpenThread={onOpenThread}
+          openNoteLabel={t('pdfAnnotOpenNote')}
+        />
+        {flash?.pageIndex === page.pageIndex && (
+          <div
+            key={flash.n}
+            className="m-pdf-annot-flash"
+            style={pdfRectToCss(page.geom, flash.rect, page.scale)}
+            data-testid="pdf-annot-list-flash"
+          />
+        )}
+      </>
     ),
   }
 }

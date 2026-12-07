@@ -1,13 +1,24 @@
 // One page's annotation layer: pending markups drawn like the PC MarkupOverlay
-// (PdfPage.tsx), saved markups pending deletion outlined, the live text selection,
+// (PdfPage.tsx), saved markups pending deletion outlined, the live paint preview,
 // note pins (pending notes drawn, saved ones as touch targets over the icon PDF.js
 // paints), and — only while the highlighter tool is on — the gesture surface.
 //
 // Gestures keep the viewer's scrolling: the surface allows vertical panning
-// (`touch-action: pan-y`), so a vertical swipe still scrolls. A finger selects text by
-// a sideways drag that starts on text; long presses are handled by the viewer.
-// Once a selection gesture has started, its touch moves stop scrolling.
-// A mouse or pen drag from text selects in any direction. A tap opens the markup under it.
+// (`touch-action: pan-y`), so a vertical swipe still scrolls. A finger paints by a
+// sideways drag that starts on text (on a page with almost no text, also away from
+// text: that drag draws a box, areaHighlight.ts); long presses are handled by the
+// viewer and a second finger leaves the page to zooming. Once a paint has started,
+// its touch moves stop scrolling. A mouse or pen drag from text paints in any
+// direction. While dragging, the paint is previewed in the slot's look; lifting the
+// finger hands it to the feature. A tap opens the markup under it (or places a memo);
+// that tap's trailing click is swallowed (pressClickGuard.ts) so it cannot close what
+// opened.
+//
+// With no tool on (editing or viewing) there is no surface: the layer only listens to
+// the page's presses without taking them (`listenTaps`), so scrolling, long-press
+// selection, links and the viewer's double tap work as before. A quick tap on a markup
+// or a linked one is handed to the feature; only when it opened something is the
+// tap's trailing click swallowed.
 import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
 import {
   pdfRectToCss,
@@ -16,17 +27,39 @@ import {
   type LocalMarkup,
 } from '../../../../../../../pdf/src/renderer/annotations'
 import type { PageSavedAnnots } from '../../../../../../../pdf/src/renderer/annotation-catalog'
+import type { MarkupType } from '../../../../../../../pdf/src/shared/ipc'
 import { NOTE_FALLBACK_COLOR } from '../../../../../../../pdf/src/renderer/DrawLayer'
 import type { EditSnapshot, PdfFeaturePage } from '../../edit/types'
+import { isSparseTextPage, startsAreaHighlight } from './areaHighlight'
 import { noteRect, pageThreads } from './noteOps'
+import { swallowPressClick } from './pressClickGuard'
 import { caretAt, selectionQuads, type TextCaret, type TextRun } from './textRuns'
 
 /** Finger travel (CSS px) that turns a press into a drag. */
 const SLOP_PX = 8
-/** How far from text (CSS px) a selection may start. */
+/** Longest press (ms) still taken as a tap when no tool is on; the viewer's long press selects at 460. */
+const QUIET_TAP_MS = 400
+/** How far from text (CSS px) a paint may start. */
 const START_REACH_PX = 14
 
-export type AnnotSurfaceMode = 'off' | 'select' | 'note'
+export type AnnotSurfaceMode = 'off' | 'paint' | 'note'
+
+/** Where a PDF-space rect of the page sits in the stage (CSS px); null when unknown. */
+export type PlaceInStage = (
+  rect: [number, number, number, number],
+) => { readonly top: number; readonly bottom: number } | null
+
+/** What a drag paints: text between two carets, or a box (PDF user space corners). */
+export type PaintStroke =
+  | { readonly kind: 'text'; readonly quads: number[][] }
+  | { readonly kind: 'area'; readonly rect: [number, number, number, number] }
+
+/** The paint drawn while dragging, in the look of the chosen slot. */
+export interface AnnotPreview {
+  readonly type: MarkupType
+  readonly color: [number, number, number]
+  readonly quads: readonly number[][]
+}
 
 export interface AnnotPageLayerProps {
   readonly page: PdfFeaturePage
@@ -35,12 +68,31 @@ export interface AnnotPageLayerProps {
   readonly runs: readonly TextRun[] | undefined
   readonly surface: AnnotSurfaceMode
   readonly showPins: boolean
-  /** The selection on this page (PDF quads), if any. */
-  readonly selection: readonly number[][] | null
+  /** The paint being dragged on this page, if any. */
+  readonly preview: AnnotPreview | null
   readonly ensureSaved: (pageIndex: number) => void
   readonly ensureRuns: (pageIndex: number) => void
-  readonly onSelect: (pageIndex: number, quads: number[][] | null, dragging: boolean) => void
-  readonly onTap: (pageIndex: number, at: [number, number], slack: number) => void
+  /** The drag's stroke so far (null: the drag ended without painting). */
+  readonly onPaintMove: (pageIndex: number, stroke: PaintStroke | null) => void
+  /** The finger lifted: paint the stroke. */
+  readonly onPaintEnd: (pageIndex: number, stroke: PaintStroke) => void
+  /** `sparse`: the page has almost no text (areaHighlight.ts). */
+  readonly onTap: (
+    pageIndex: number,
+    at: [number, number],
+    slack: number,
+    sparse: boolean,
+    place: PlaceInStage,
+  ) => void
+  /** Hear quick taps on the page without taking presses (no tool is on). */
+  readonly listenTaps: boolean
+  /** A quick tap with no tool on; returns whether it opened something. */
+  readonly onQuietTap: (
+    pageIndex: number,
+    at: [number, number],
+    slack: number,
+    place: PlaceInStage,
+  ) => boolean
   readonly onNoteAt: (pageIndex: number, at: [number, number]) => void
   readonly onOpenThread: (pageIndex: number, rootKey: string) => void
   readonly openNoteLabel: string
@@ -56,7 +108,15 @@ const SQUIGGLE_POINTS = Array.from({ length: 21 }, (_, k) => {
   return `${k * 5},${y}`
 }).join(' ')
 
-function PendingMarkups({ markups, page }: { markups: LocalMarkup[]; page: PdfFeaturePage }) {
+function PendingMarkups({
+  markups,
+  page,
+  testId = 'pdf-annot-pending-markup',
+}: {
+  markups: LocalMarkup[]
+  page: PdfFeaturePage
+  testId?: string
+}) {
   return (
     <>
       {markups.flatMap((m) =>
@@ -71,7 +131,7 @@ function PendingMarkups({ markups, page }: { markups: LocalMarkup[]; page: PdfFe
               key={`${m.id}-${i}`}
               className={`m-pdf-annot-markup m-pdf-annot-${m.type}`}
               style={style}
-              data-testid="pdf-annot-pending-markup"
+              data-testid={testId}
               data-type={m.type}
             >
               {m.type === 'squiggly' && (
@@ -106,15 +166,21 @@ interface Gesture {
   startX: number
   startY: number
   moved: boolean
-  selecting: boolean
+  painting: boolean
   /** Caret under the press (null: the press was not on text). */
   press: TextCaret | null
+  /** The press may start a box: away from text on a page with almost no text. */
+  area: boolean
+  /** The press in PDF user space. */
+  at: [number, number]
+  stroke: PaintStroke | null
 }
 
 export function AnnotPageLayer(props: AnnotPageLayerProps) {
-  const { page, edits, saved, surface, selection, ensureSaved, ensureRuns } = props
+  const { page, edits, saved, surface, preview, ensureSaved, ensureRuns } = props
   const { pageIndex, geom, scale, rendered } = page
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const layerRef = useRef<HTMLDivElement>(null)
   const gestureRef = useRef<Gesture | null>(null)
   const latest = useRef(props)
   latest.current = props
@@ -123,49 +189,133 @@ export function AnnotPageLayer(props: AnnotPageLayerProps) {
     if (rendered) ensureSaved(pageIndex)
   }, [rendered, pageIndex, ensureSaved])
   useEffect(() => {
-    if (rendered && surface === 'select') ensureRuns(pageIndex)
+    if (rendered && surface === 'paint') ensureRuns(pageIndex)
   }, [rendered, surface, pageIndex, ensureRuns])
 
-  // a selecting touch must not scroll: only a non-passive listener can stop it
+  // a painting touch must not scroll: only a non-passive listener can stop it
   useEffect(() => {
     const el = surfaceRef.current
     if (!el) return
     const onTouchMove = (e: TouchEvent) => {
-      if (gestureRef.current?.selecting && e.cancelable) e.preventDefault()
+      if (gestureRef.current?.painting && e.cancelable) e.preventDefault()
     }
     el.addEventListener('touchmove', onTouchMove, { passive: false })
     return () => el.removeEventListener('touchmove', onTouchMove)
   }, [surface])
+
+  const pageSize = { width: geom.pw, height: geom.ph }
+
+  /** The page rect → stage px, read from the page box and the stage at the moment of the tap. */
+  const place: PlaceInStage = (rect) => {
+    const layer = layerRef.current
+    const stage = layer?.closest<HTMLElement>('.m-pdf-stage')
+    if (!layer || !stage) return null
+    const box = layer.getBoundingClientRect()
+    const origin = stage.getBoundingClientRect()
+    const css = pdfRectToCss(geom, rect, scale)
+    const top = box.top - origin.top + css.top
+    return { top, bottom: top + css.height }
+  }
+  const placeRef = useRef(place)
+  placeRef.current = place
+
+  // no tool on: hear a quick tap on the page without taking the press
+  const quiet = props.listenTaps && surface === 'off'
+  useEffect(() => {
+    const page = layerRef.current?.parentElement
+    if (!quiet || !page) return
+    let press: { id: number; x: number; y: number; at: number; moved: boolean } | null = null
+    const onDown = (e: globalThis.PointerEvent) => {
+      if (press) {
+        press = null // a second finger: zooming, not a tap
+        return
+      }
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false }
+    }
+    const onMove = (e: globalThis.PointerEvent) => {
+      if (
+        press?.id === e.pointerId &&
+        Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX
+      )
+        press.moved = true
+    }
+    const onUp = (e: globalThis.PointerEvent) => {
+      const p = press
+      press = null
+      if (!p || p.id !== e.pointerId || p.moved || e.defaultPrevented) return
+      if (e.timeStamp - p.at > QUIET_TAP_MS) return
+      // buttons and links on the page (note pins, link areas) answer their own presses
+      if (e.target instanceof Element && e.target.closest('button, a, [role="button"]')) return
+      const box = page.getBoundingClientRect()
+      const at = viewToPdf(geom, (e.clientX - box.left) / scale, (e.clientY - box.top) / scale)
+      if (latest.current.onQuietTap(pageIndex, at, START_REACH_PX / scale, placeRef.current))
+        swallowPressClick()
+    }
+    const onCancel = () => {
+      press = null
+    }
+    page.addEventListener('pointerdown', onDown)
+    page.addEventListener('pointermove', onMove)
+    page.addEventListener('pointerup', onUp)
+    page.addEventListener('pointercancel', onCancel)
+    return () => {
+      page.removeEventListener('pointerdown', onDown)
+      page.removeEventListener('pointermove', onMove)
+      page.removeEventListener('pointerup', onUp)
+      page.removeEventListener('pointercancel', onCancel)
+    }
+  }, [quiet, geom, scale, pageIndex])
 
   const toPdf = (e: PointerEvent<HTMLElement>): [number, number] => {
     const box = e.currentTarget.getBoundingClientRect()
     return viewToPdf(geom, (e.clientX - box.left) / scale, (e.clientY - box.top) / scale)
   }
 
-  const emit = (g: Gesture, focus: TextCaret, dragging: boolean) => {
+  /** The stroke from the press to `e`; the last one stays when the point finds no text. */
+  const strokeTo = (g: Gesture, e: PointerEvent<HTMLDivElement>): PaintStroke | null => {
+    const [x, y] = toPdf(e)
+    if (g.area) return { kind: 'area', rect: [g.at[0], g.at[1], x, y] }
     const list = latest.current.runs
-    if (!list || !g.press) return
+    const focus = list && g.press ? caretAt(list, x, y) : null
+    if (!list || !g.press || !focus) return g.stroke
     const quads = selectionQuads(list, g.press, focus)
-    latest.current.onSelect(pageIndex, quads.length > 0 ? quads : null, dragging)
+    return quads.length > 0 ? { kind: 'text', quads } : g.stroke
+  }
+
+  const dropGesture = () => {
+    const g = gestureRef.current
+    gestureRef.current = null
+    if (g?.painting) latest.current.onPaintMove(pageIndex, null)
   }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (gestureRef.current) return
+    if (gestureRef.current) {
+      // a second finger: the page is the viewer's to zoom and pan
+      if (gestureRef.current.pointerId !== e.pointerId) dropGesture()
+      return
+    }
     const touch = e.pointerType === 'touch'
-    const [x, y] = toPdf(e)
+    const at = toPdf(e)
     const list = latest.current.runs
-    const press = surface === 'select' && list ? caretAt(list, x, y, START_REACH_PX / scale) : null
-    const g: Gesture = {
+    const reach = START_REACH_PX / scale
+    const press = surface === 'paint' && list ? caretAt(list, at[0], at[1], reach) : null
+    const area =
+      surface === 'paint' && list !== undefined && press === null
+        ? startsAreaHighlight(list, pageSize, at, reach)
+        : false
+    gestureRef.current = {
       pointerId: e.pointerId,
       touch,
       startX: e.clientX,
       startY: e.clientY,
       moved: false,
-      selecting: false,
+      painting: false,
       press,
+      area,
+      at,
+      stroke: null,
     }
-    gestureRef.current = g
-    if (press && !touch) {
+    if ((press || area) && !touch) {
       // a mouse or pen keeps the drag even when it leaves the page
       e.currentTarget.setPointerCapture?.(e.pointerId)
     }
@@ -178,18 +328,13 @@ export function AnnotPageLayer(props: AnnotPageLayerProps) {
     const dy = e.clientY - g.startY
     if (!g.moved && Math.hypot(dx, dy) > SLOP_PX) {
       g.moved = true
-      // a mouse or pen drag from text selects; for a finger only a sideways one does,
-      // anything else is left to the scroller
-      if (!g.selecting && g.press && (!g.touch || Math.abs(dx) > Math.abs(dy))) {
-        g.selecting = true
-      }
+      // a mouse or pen drag from text (or a box start) paints; for a finger only a
+      // sideways one does, anything else is left to the scroller
+      if ((g.press || g.area) && (!g.touch || Math.abs(dx) > Math.abs(dy))) g.painting = true
     }
-    if (!g.selecting) return
-    const list = latest.current.runs
-    if (!list) return
-    const [x, y] = toPdf(e)
-    const focus = caretAt(list, x, y)
-    if (focus) emit(g, focus, true)
+    if (!g.painting) return
+    g.stroke = strokeTo(g, e)
+    latest.current.onPaintMove(pageIndex, g.stroke)
   }
 
   const finish = (e: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
@@ -197,22 +342,28 @@ export function AnnotPageLayer(props: AnnotPageLayerProps) {
     if (!g || g.pointerId !== e.pointerId) return
     gestureRef.current = null
     const current = latest.current
-    if (e.defaultPrevented) {
-      current.onSelect(pageIndex, null, false)
+    if (g.painting) {
+      const stroke = cancelled || e.defaultPrevented ? null : strokeTo(g, e)
+      if (stroke) current.onPaintEnd(pageIndex, stroke)
+      else current.onPaintMove(pageIndex, null)
       return
     }
-    if (g.selecting) {
-      const list = current.runs
-      const [x, y] = toPdf(e)
-      const focus = list ? caretAt(list, x, y) : null
-      if (focus && !cancelled) emit(g, focus, false)
-      else current.onSelect(pageIndex, current.selection ? [...current.selection] : null, false)
-      return
-    }
-    if (cancelled || g.moved) return
+    if (cancelled || g.moved || e.defaultPrevented) return
     const at = toPdf(e)
-    if (surface === 'note') current.onNoteAt(pageIndex, at)
-    else current.onTap(pageIndex, at, START_REACH_PX / scale)
+    // what this tap opens mounts under the finger: its own trailing click must not close it
+    swallowPressClick()
+    if (surface === 'note') {
+      current.onNoteAt(pageIndex, at)
+      return
+    }
+    const list = current.runs
+    current.onTap(
+      pageIndex,
+      at,
+      START_REACH_PX / scale,
+      list !== undefined && isSparseTextPage(list, pageSize),
+      place,
+    )
   }
 
   const removedSaved = edits.annotDeletes.filter(
@@ -221,7 +372,7 @@ export function AnnotPageLayer(props: AnnotPageLayerProps) {
   const roots = props.showPins ? pageThreads(edits, pageIndex, saved?.notes ?? []) : []
 
   return (
-    <div className="m-pdf-annot-layer" data-testid={`pdf-annot-layer-${pageIndex}`}>
+    <div ref={layerRef} className="m-pdf-annot-layer" data-testid={`pdf-annot-layer-${pageIndex}`}>
       <PendingMarkups
         markups={edits.markups.filter((m) => m.pageIndex === pageIndex)}
         page={page}
@@ -238,19 +389,19 @@ export function AnnotPageLayer(props: AnnotPageLayerProps) {
             ))
           : [],
       )}
-      {selection?.map((q, i) => (
-        <div
-          key={`s${i}`}
-          className="m-pdf-annot-selection"
-          style={pdfRectToCss(geom, quadToRect(q), scale)}
-          data-testid="pdf-annot-selection"
+      {preview && (
+        <PendingMarkups
+          markups={[{ id: 'preview', pageIndex, ...preview, quads: [...preview.quads] }]}
+          page={page}
+          testId="pdf-annot-preview"
         />
-      ))}
+      )}
       {surface !== 'off' && (
         <div
           ref={surfaceRef}
           className="m-pdf-annot-surface"
           data-mode={surface}
+          data-runs={props.runs ? 'ready' : undefined}
           data-testid={`pdf-annot-surface-${pageIndex}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

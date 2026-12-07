@@ -1,13 +1,16 @@
 // Keys of the "draw" part of the T2 pdf strings; every key starts with `pdfDraw`.
 export const zh = {
   pdfDrawSettings: '笔设置',
-  pdfDrawTool: '工具',
   pdfDrawPen: '笔',
   pdfDrawRect: '矩形',
   pdfDrawEllipse: '椭圆',
   pdfDrawLine: '直线',
   pdfDrawArrow: '箭头',
   pdfDrawEraser: '橡皮擦',
+  pdfDrawShape: '形状',
+  pdfDrawBar: '笔工具栏',
+  pdfDrawClose: '关闭笔',
+  pdfDrawFirstHint: '单指绘图，双指移动画面',
   pdfDrawColor: '颜色',
   pdfDrawColorRed: '红色',
   pdfDrawColorYellow: '黄色',

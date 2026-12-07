@@ -2,13 +2,16 @@ import type { zh } from './zh'
 
 export const pl = {
   pdfDrawSettings: 'Ustawienia pióra',
-  pdfDrawTool: 'Narzędzie',
   pdfDrawPen: 'Pióro',
   pdfDrawRect: 'Prostokąt',
   pdfDrawEllipse: 'Elipsa',
   pdfDrawLine: 'Linia',
   pdfDrawArrow: 'Strzałka',
   pdfDrawEraser: 'Gumka',
+  pdfDrawShape: 'Kształt',
+  pdfDrawBar: 'Narzędzia pióra',
+  pdfDrawClose: 'Zamknij pióro',
+  pdfDrawFirstHint: 'Jeden palec rysuje, dwa palce przesuwają widok',
   pdfDrawColor: 'Kolor',
   pdfDrawColorRed: 'Czerwony',
   pdfDrawColorYellow: 'Żółty',

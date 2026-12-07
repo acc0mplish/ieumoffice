@@ -2,13 +2,15 @@
 // and notes saved on each page (PC annotation-catalog.ts `loadSavedAnnots`, loaded for
 // pages in the render window, as the PC loads them for visible pages) and the text
 // runs of a page (loaded only while the highlighter tool is on, dropped when it goes
-// off). The /Subj reader for recoloring saved markups runs only when asked.
+// off). The /Subj reader for recoloring saved markups runs only when asked. The /T of
+// saved annotations (their authors) is read with the saved markups and notes.
 import {
   loadSavedAnnots,
   type PageSavedAnnots,
 } from '../../../../../../../pdf/src/renderer/annotation-catalog'
 import type { SavedMarkupAnnot } from '../../../../../../../pdf/src/renderer/edit-state'
 import type { PdfOpenedDocument } from '../../view'
+import { authorsOf } from './annotList'
 import { textRunsOf, type PdfTextStyleLike, type TextRun } from './textRuns'
 
 export interface AnnotCatalog {
@@ -16,6 +18,8 @@ export interface AnnotCatalog {
   /** Saved annotations of a page if already loaded. */
   saved(pageIndex: number): PageSavedAnnots | undefined
   ensureSaved(pageIndex: number): Promise<PageSavedAnnots>
+  /** /T of the page's saved annotations by object number, once its saved ones are loaded. */
+  authors(pageIndex: number): ReadonlyMap<number, string> | undefined
   /** Text runs of a page if already loaded. */
   runs(pageIndex: number): readonly TextRun[] | undefined
   ensureRuns(pageIndex: number): Promise<readonly TextRun[]>
@@ -25,6 +29,7 @@ export interface AnnotCatalog {
 export function createAnnotCatalog(model: PdfOpenedDocument, onChange: () => void): AnnotCatalog {
   const saved = new Map<number, PageSavedAnnots>()
   const savedLoads = new Map<number, Promise<PageSavedAnnots>>()
+  const authors = new Map<number, ReadonlyMap<number, string>>()
   let runs = new Map<number, readonly TextRun[]>()
   let runLoads = new Map<number, Promise<readonly TextRun[]>>()
 
@@ -36,15 +41,24 @@ export function createAnnotCatalog(model: PdfOpenedDocument, onChange: () => voi
       if (have) return Promise.resolve(have)
       let load = savedLoads.get(pageIndex)
       if (!load) {
-        load = loadSavedAnnots(model.proxy, pageIndex).then((result) => {
-          saved.set(pageIndex, result)
-          onChange()
-          return result
-        })
+        const authorLoad = model.proxy
+          .getPage(pageIndex + 1)
+          .then((page) => page.getAnnotations())
+          .then((annots) => authorsOf(annots as unknown[]))
+          .catch(() => new Map<number, string>()) // no authors shown for an unreadable page
+        load = Promise.all([loadSavedAnnots(model.proxy, pageIndex), authorLoad]).then(
+          ([result, names]) => {
+            authors.set(pageIndex, names)
+            saved.set(pageIndex, result)
+            onChange()
+            return result
+          },
+        )
         savedLoads.set(pageIndex, load)
       }
       return load
     },
+    authors: (pageIndex) => authors.get(pageIndex),
     runs: (pageIndex) => runs.get(pageIndex),
     ensureRuns(pageIndex) {
       const have = runs.get(pageIndex)

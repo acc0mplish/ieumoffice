@@ -163,6 +163,8 @@ export interface PdfFeatureContext {
   /** This feature's bar tool is the one that is on. */
   readonly toolActive: boolean
   setActiveTool(tool: PdfToolId | null): void
+  /** Switches the document to edit mode; `editing` turns true on a later render. */
+  enterEdit(): void
   /** The page's geometry with its pending rotation (PC `PageGeom`, for pdfRectToCss/viewToPdf/pdfToView). */
   pageGeom(pageIndex: number): PageGeom
   readonly services: PdfEditServices
@@ -186,7 +188,14 @@ export interface PdfFeatureChrome {
   /** PDF.js annotation mode of the page bitmaps (form: `AnnotationMode.ENABLE_FORMS`). */
   readonly annotationMode?: number
   readonly blocksTextSelection?: boolean
+  /** The long-press menu's actions while editing; `more` ones sit behind its [More]. */
   readonly textSelectionActions?: readonly PdfSelectionAction[]
+  /**
+   * The long-press menu's actions while viewing a document that can be edited: pressing
+   * one switches to edit mode and does it there (`more` is ignored; [More] holds only
+   * [Select all] while viewing).
+   */
+  readonly viewTextSelectionActions?: readonly PdfSelectionAction[]
   /** When true, only this feature's textSelectionActions appear in the selection menu. */
   readonly replaceTextSelectionActions?: boolean
   /** Notified when a long-press hits a page with no selectable text layer. */

@@ -21,4 +21,6 @@ export const cs = {
   pdfTextScannedPage: 'Tato stránka neobsahuje text. Můžete pouze přidat nový text.',
   pdfTextNoMatch: 'Tento text nelze upravit: v dokumentu nebyl nalezen.',
   pdfTextOverflow: 'Upravený text by překrýval text pod ním. Zkraťte jej.',
+  pdfTextSelectionEdit: 'Upravit text',
+  pdfTextSelectionDelete: 'Smazat text',
 } as const satisfies Record<keyof typeof zh, string>

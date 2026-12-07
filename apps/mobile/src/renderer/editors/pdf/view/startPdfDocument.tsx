@@ -50,6 +50,8 @@ export interface PdfWorkspaceContext {
   readonly t: (key: MobileStringKey, params?: Params) => string
   /** The document area; null before it mounted. */
   readonly viewer: PdfViewerHandle | null
+  /** Switches the document to edit mode (the app bar's [Edit]); `mode` follows later. */
+  readonly enterEdit: () => void
 }
 
 /** What an extension adds to the Workspace. Every field is optional. */
@@ -224,6 +226,7 @@ export function startPdfDocument(
       lang,
       t,
       viewer: viewerRef.current,
+      enterEdit: frame.onEnterEdit,
     })
 
     const goToDest = useCallback(
