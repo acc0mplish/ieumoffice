@@ -72,6 +72,7 @@ import {
 } from '../../../sheets/src/main/sheets-main'
 import {
   createSlidesView,
+  shareSlidesSession,
   requestSlidesClose,
   setActiveSlidesWebContents,
   slidesIsDirty,
@@ -1746,8 +1747,13 @@ export class TabManager {
         return this.openDocsTab(path, path ? undefined : { newBlank: true })
       case 'sheets':
         return this.openSheetsTab(path, path ? undefined : { newBlank: true })
-      case 'slides':
-        return this.openSlidesTab(path)
+      case 'slides': {
+        const id = this.openSlidesTab(path)
+        // an untitled deck has no path to find it by: hand the new view the deck itself
+        const view = this.tabById(id)?.view
+        if (!path && view) shareSlidesSession(tab.view.webContents.id, view.webContents.id)
+        return id
+      }
       case 'pdf':
         return path ? this.openPdfTab(path) : null
       case 'markdown':
