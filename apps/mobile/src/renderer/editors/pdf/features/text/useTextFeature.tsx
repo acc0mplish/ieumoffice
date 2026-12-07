@@ -625,15 +625,18 @@ export function useTextFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
 
   return {
     blocksTextSelection: hasDraft,
+    // behind the long-press menu's [More] (spec 3.4)
     textSelectionActions: [
       {
         id: 'edit',
-        label: t('editMode'),
+        label: t('pdfTextSelectionEdit'),
+        more: true,
         run: (selection) => requestSelectionEdit(selection, false),
       },
       {
         id: 'delete',
-        label: t('pdfTextDelete'),
+        label: t('pdfTextSelectionDelete'),
+        more: true,
         run: (selection) => requestSelectionEdit(selection, true),
       },
     ],

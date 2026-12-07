@@ -16,14 +16,19 @@ import {
   pdfRectToCss,
   quadToRect,
 } from '../../../../../../pdf/src/renderer/annotations'
+import { IconMore } from '../../../components/MobileIcons'
+import { IconChevronPrevious } from '../../../components/icons/sheets'
 import {
+  iconPx,
   SelectionLayer,
   SelectionHandles,
   SelectionMenu,
   useFloatingRow,
   useFloatingReporter,
+  type SelectionMenuAction,
 } from '../../../ds'
 import { hwpSelectionLabels } from '../../../i18n/hwpSelection'
+import { translateMobile } from '../../../i18n/strings'
 import { useBackLayer } from '../../../shell/backStack'
 import {
   selectionMenuAnchor,
@@ -41,6 +46,7 @@ import {
   rangeText,
   selectionCaret,
   selectionEdge,
+  selectionMenuTop,
   wordAt,
   type PdfSelectionAction,
   type PdfTextRange,
@@ -54,7 +60,13 @@ export interface PdfSelectionOptions {
   readonly lang: Lang
   readonly enabled: boolean
   readonly modeKey: string
+  /**
+   * Without `moreActions`: the menu is [Copy][Select all] then these. With them: one
+   * line [Copy], these, [More]; [More] turns it in place into [Back][Select all] and
+   * `moreActions`.
+   */
   readonly actions?: readonly PdfSelectionAction[]
+  readonly moreActions?: readonly PdfSelectionAction[]
   /** Called when a long-press lands on a page that has no selectable text layer. */
   readonly onNoTextAtHold?: () => void
 }
@@ -106,6 +118,7 @@ export function PdfTextSelection({ scrollRef, model, layout, rotationDeltas, opt
   const { enabled, modeKey, lang } = options
   const [selection, setSelection] = useState<Selection | null>(null)
   const [menuVisible, setMenuVisible] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [revision, setRevision] = useState(0)
   const [dragging, setDragging] = useState<'start' | 'end' | null>(null)
   const [visual, setVisual] = useState<{
@@ -128,6 +141,8 @@ export function PdfTextSelection({ scrollRef, model, layout, rotationDeltas, opt
   const publish = useCallback((next: Selection | null) => {
     current.current = next
     setSelection(next)
+    // a new selection, or none, starts on the menu's first line
+    setExpanded(false)
   }, [])
   const clear = useCallback(() => {
     generation.current += 1
@@ -442,6 +457,21 @@ export function PdfTextSelection({ scrollRef, model, layout, rotationDeltas, opt
   const labels = hwpSelectionLabels(lang)
   const { layout: edges, width, height } = visual
   const menu = showMenu && edges && selectionMenuAnchor(edges, width, height, menuSize.height, null)
+  const shownEdges = edges
+    ? [edges.start, edges.end].filter((edge) => visibleSelectionEdge(edge, width, height))
+    : []
+  const menuTop =
+    menu && shownEdges.length > 0
+      ? selectionMenuTop(
+          {
+            top: Math.min(...shownEdges.map((edge) => edge.top)),
+            bottom: Math.max(...shownEdges.map((edge) => edge.bottom)),
+          },
+          height,
+          menuSize.height,
+          visibility === 'shown' ? reservedPx : 0,
+        )
+      : 8
   const menuInset = 8 + (menuSize.width || Math.min(width - 16, 360)) / 2
   const startDrag = (event: ReactPointerEvent<HTMLButtonElement>, edge: 'start' | 'end') => {
     const scroll = scrollRef.current
@@ -494,6 +524,52 @@ export function PdfTextSelection({ scrollRef, model, layout, rotationDeltas, opt
     clear()
     void action.run({ pageIndex, at, text, quads })
   }
+  const toMenu = (action: PdfSelectionAction): SelectionMenuAction => ({
+    id: action.id,
+    label: action.label,
+    testId: `pdf-selection-${action.id}`,
+    onPress: () => runAction(action),
+  })
+  const copyItem: SelectionMenuAction = {
+    id: 'copy',
+    label: labels.copy,
+    testId: 'pdf-selection-copy',
+    onPress: () => void copy(selection),
+  }
+  const allItem: SelectionMenuAction = {
+    id: 'all',
+    label: labels.all,
+    testId: 'pdf-selection-all',
+    onPress: () => void selectAll(selection),
+  }
+  const actions = options.actions ?? []
+  const menuActions: SelectionMenuAction[] = selection.all
+    ? [copyItem, allItem]
+    : !options.moreActions
+      ? [copyItem, allItem, ...actions.map(toMenu)]
+      : expanded
+        ? [
+            {
+              id: 'back',
+              label: translateMobile(lang, 'back'),
+              icon: <IconChevronPrevious size={iconPx('s')} />,
+              testId: 'pdf-selection-back',
+              onPress: () => setExpanded(false),
+            },
+            allItem,
+            ...options.moreActions.map(toMenu),
+          ]
+        : [
+            copyItem,
+            ...actions.map(toMenu),
+            {
+              id: 'more',
+              label: translateMobile(lang, 'more'),
+              icon: <IconMore size={iconPx('s')} />,
+              testId: 'pdf-selection-more',
+              onPress: () => setExpanded(true),
+            },
+          ]
 
   return (
     <SelectionLayer className="m-pdf-selection" testId="pdf-text-selection">
@@ -522,33 +598,8 @@ export function PdfTextSelection({ scrollRef, model, layout, rotationDeltas, opt
           label={labels.selection}
           testId="pdf-selection-menu"
           x={Math.max(menuInset, Math.min(width - menuInset, menu.x))}
-          y={Math.max(
-            8,
-            Math.min(
-              menu.top,
-              height - menuSize.height - 8 - (visibility === 'shown' ? reservedPx : 0),
-            ),
-          )}
-          actions={[
-            {
-              id: 'copy',
-              label: labels.copy,
-              testId: 'pdf-selection-copy',
-              onPress: () => void copy(selection),
-            },
-            {
-              id: 'all',
-              label: labels.all,
-              testId: 'pdf-selection-all',
-              onPress: () => void selectAll(selection),
-            },
-            ...(selection.all ? [] : (options.actions ?? [])).map((action) => ({
-              id: action.id,
-              label: action.label,
-              testId: `pdf-selection-${action.id}`,
-              onPress: () => runAction(action),
-            })),
-          ]}
+          y={menuTop}
+          actions={menuActions}
         />
       )}
     </SelectionLayer>

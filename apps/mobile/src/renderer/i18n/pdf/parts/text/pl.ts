@@ -21,4 +21,6 @@ export const pl = {
   pdfTextScannedPage: 'Ta strona nie zawiera tekstu. Możesz tylko dodać nowy tekst.',
   pdfTextNoMatch: 'Nie można edytować tego tekstu: nie znaleziono go w dokumencie.',
   pdfTextOverflow: 'Edytowany tekst nachodziłby na tekst poniżej. Skróć go.',
+  pdfTextSelectionEdit: 'Edytuj tekst',
+  pdfTextSelectionDelete: 'Usuń tekst',
 } as const satisfies Record<keyof typeof zh, string>

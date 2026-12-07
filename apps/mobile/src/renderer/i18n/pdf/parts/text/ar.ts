@@ -21,4 +21,6 @@ export const ar = {
   pdfTextScannedPage: 'لا تحتوي هذه الصفحة على نص. يمكنك إضافة نص جديد فقط.',
   pdfTextNoMatch: 'لا يمكن تعديل هذا النص: لم يُعثر عليه في المستند.',
   pdfTextOverflow: 'سيتداخل النص المعدّل مع النص الموجود أسفله. يُرجى تقصيره.',
+  pdfTextSelectionEdit: 'تعديل النص',
+  pdfTextSelectionDelete: 'حذف النص',
 } as const satisfies Record<keyof typeof zh, string>

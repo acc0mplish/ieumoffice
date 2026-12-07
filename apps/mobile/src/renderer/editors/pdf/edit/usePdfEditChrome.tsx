@@ -18,6 +18,7 @@ import type { IconProps } from '../../../components/icons/svgIcon'
 import type { MobileStringKey } from '../../../i18n/strings'
 import type { EditorQuickActionItem } from '../../../shell/EditorShell'
 import { pdfPageGeom, type PdfWorkspaceChrome, type PdfWorkspaceContext } from '../view'
+import type { PdfSelectionOptions } from '../view/PdfTextSelection'
 import type { PdfEditSession } from './editSession'
 import {
   PDF_FEATURE_ORDER,
@@ -204,11 +205,26 @@ export function createPdfEditExtension(
     const onNoTextAtHold = PDF_FEATURE_ORDER.map((id) => chromes[id].onNoTextAtHold).find(
       (fn) => fn !== undefined,
     )
-    const selectionActions = editing
-      ? replacingFeature
-        ? (chromes[replacingFeature].textSelectionActions ?? [])
-        : PDF_FEATURE_ORDER.flatMap((id) => chromes[id].textSelectionActions ?? [])
-      : undefined
+    // the long-press menu (spec 3.4): a feature replacing it gets the old flat menu; else
+    // editing shows one line with the rest behind [More], viewing an editable document
+    // offers the actions that switch to edit, and a locked document only copies
+    const selectionMenu = ((): Pick<PdfSelectionOptions, 'actions' | 'moreActions'> => {
+      if (editing) {
+        if (replacingFeature) {
+          return { actions: chromes[replacingFeature].textSelectionActions ?? [] }
+        }
+        const all = PDF_FEATURE_ORDER.flatMap((id) => chromes[id].textSelectionActions ?? [])
+        return {
+          actions: all.filter((action) => !action.more),
+          moreActions: all.filter((action) => action.more),
+        }
+      }
+      if (!canEdit) return {}
+      const viewActions = PDF_FEATURE_ORDER.flatMap(
+        (id) => chromes[id].viewTextSelectionActions ?? [],
+      )
+      return viewActions.length > 0 ? { actions: viewActions, moreActions: [] } : {}
+    })()
 
     return {
       quickActions,
@@ -247,7 +263,7 @@ export function createPdfEditExtension(
           activeTool !== 'pen' &&
           activeTool !== 'sign' &&
           !PDF_FEATURE_ORDER.some((id) => chromes[id].blocksTextSelection),
-        actions: selectionActions,
+        ...selectionMenu,
         onNoTextAtHold,
       },
     }

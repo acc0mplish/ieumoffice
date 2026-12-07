@@ -21,4 +21,6 @@ export const th = {
   pdfTextScannedPage: 'หน้านี้ไม่มีข้อความ เพิ่มได้เฉพาะข้อความใหม่เท่านั้น',
   pdfTextNoMatch: 'แก้ไขข้อความนี้ไม่ได้ เนื่องจากไม่พบในเอกสาร',
   pdfTextOverflow: 'ข้อความที่แก้ไขจะทับข้อความด้านล่าง โปรดย่อให้สั้นลง',
+  pdfTextSelectionEdit: 'แก้ไขข้อความ',
+  pdfTextSelectionDelete: 'ลบข้อความ',
 } as const satisfies Record<keyof typeof zh, string>

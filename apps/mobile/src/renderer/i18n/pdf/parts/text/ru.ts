@@ -22,4 +22,6 @@ export const ru = {
   pdfTextScannedPage: 'На этой странице нет текста. Можно только добавить новый текст.',
   pdfTextNoMatch: 'Этот текст нельзя изменить: он не найден в документе.',
   pdfTextOverflow: 'Изменённый текст наложится на текст ниже. Сократите его.',
+  pdfTextSelectionEdit: 'Изменить текст',
+  pdfTextSelectionDelete: 'Удалить текст',
 } as const satisfies Record<keyof typeof zh, string>

@@ -21,4 +21,6 @@ export const nl = {
   pdfTextScannedPage: 'Deze pagina bevat geen tekst. Je kunt alleen nieuwe tekst toevoegen.',
   pdfTextNoMatch: 'Deze tekst kan niet worden bewerkt: hij is niet gevonden in het document.',
   pdfTextOverflow: 'De bewerkte tekst zou over de tekst eronder vallen. Maak hem korter.',
+  pdfTextSelectionEdit: 'Tekst bewerken',
+  pdfTextSelectionDelete: 'Tekst verwijderen',
 } as const satisfies Record<keyof typeof zh, string>

@@ -188,7 +188,14 @@ export interface PdfFeatureChrome {
   /** PDF.js annotation mode of the page bitmaps (form: `AnnotationMode.ENABLE_FORMS`). */
   readonly annotationMode?: number
   readonly blocksTextSelection?: boolean
+  /** The long-press menu's actions while editing; `more` ones sit behind its [More]. */
   readonly textSelectionActions?: readonly PdfSelectionAction[]
+  /**
+   * The long-press menu's actions while viewing a document that can be edited: pressing
+   * one switches to edit mode and does it there (`more` is ignored; [More] holds only
+   * [Select all] while viewing).
+   */
+  readonly viewTextSelectionActions?: readonly PdfSelectionAction[]
   /** When true, only this feature's textSelectionActions appear in the selection menu. */
   readonly replaceTextSelectionActions?: boolean
   /** Notified when a long-press hits a page with no selectable text layer. */

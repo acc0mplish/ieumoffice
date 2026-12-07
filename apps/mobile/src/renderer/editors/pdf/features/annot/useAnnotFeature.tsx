@@ -8,9 +8,13 @@
 // delete; a linked memo goes with the markup). Notes open with replies, edits and
 // deletes. While viewing, a tap on a pin or a markup with a linked memo shows the memo
 // read-only with [Edit], which enters edit mode and leaves the memo open to change
-// (spec 3.5); a tap on a plain markup is an ordinary tap. The long-press menu's
-// highlight and underline keep the PC pens. Every change goes through the PC op
-// registry (`services.dispatch`) and only while editing.
+// (spec 3.5); a tap on a plain markup is an ordinary tap. The long-press menu (spec
+// 3.4) paints [Highlight] [Underline] and, behind [More], [Strikethrough] [Squiggly] in
+// the color of the slot last chosen for that type (penSlots.colorForKind) by the same
+// overlap rules, and [Memo] puts a linked memo on the selected text (noteLink.ts).
+// While viewing an editable document, [Highlight] [Underline] [Memo] switch to edit
+// mode first and then do their work once. Every change goes through the PC op registry
+// (`services.dispatch`) and only while editing.
 import { Button, iconPx } from '../../../../ds'
 import './annot.css'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
@@ -20,14 +24,12 @@ import {
   flattenThread,
   type NoteThreadItem,
 } from '../../../../../../../pdf/src/renderer/note-threads'
-import {
-  sameColor,
-  type LineMarkupType,
-  type Rgb,
-} from '../../../../../../../pdf/src/renderer/selection-colors'
+import type { MarkupType } from '../../../../../../../pdf/src/shared/ipc'
+import { sameColor, type Rgb } from '../../../../../../../pdf/src/renderer/selection-colors'
 import { Sheet } from '../../../../components/Sheet'
 import { useViewportLayout } from '../../../../shell/useViewportLayout'
 import type { Op, PdfFeatureChrome, PdfFeatureContext } from '../../edit/types'
+import type { PdfSelectedText, PdfSelectionAction } from '../../view/textSelectionModel'
 import {
   AnnotPageLayer,
   type AnnotPreview,
@@ -41,14 +43,12 @@ import { IconAnnotEdit } from './icons'
 import { MarkupStrip, type StripAnchor } from './MarkupStrip'
 import {
   deleteMarkupOps,
-  highlightPenAction,
   liveSavedMarkups,
   markupAt,
   markupColorOf,
   markupPageOf,
   paintOps,
   savedOf,
-  toggleMarkupOps,
   type MarkupMatch,
   type MarkupWorld,
 } from './markupOps'
@@ -56,18 +56,17 @@ import {
   findNoteLinks,
   lastLineQuad,
   linkedDeleteOps,
+  linkedNoteOps,
   noteAnchorFor,
   type NoteLink,
 } from './noteLink'
 import { newNoteOp, noteDeleteOps, noteEditOps, pageThreads, replyOp } from './noteOps'
 import { overlapPaintOps, planOverlapPaint } from './paintPlan'
-import { rememberSlotChoice, type PenSlot } from './penSlots'
+import { colorForKind, rememberSlotChoice, type PenSlot } from './penSlots'
 import {
   loadAreaKindNoticeShown,
   loadAuthor,
-  loadHighlightPens,
   loadLastSlotByKind,
-  loadLineMarkupColors,
   loadPenSlots,
   loadSelectedPenSlot,
   saveAreaKindNoticeShown,
@@ -80,6 +79,16 @@ import {
 interface MarkupSelection {
   readonly pageIndex: number
   readonly quads: number[][]
+}
+
+/** What a long-press menu entry does to the selected text. */
+type SelectionWork = MarkupType | 'memo'
+
+/** A new memo's place; `quads` makes it a memo linked to that selected text. */
+interface NoteDraft {
+  readonly pageIndex: number
+  readonly at: [number, number]
+  readonly quads?: number[][]
 }
 
 /** The paint being dragged: its page and stroke. */
@@ -131,13 +140,8 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   const [lastByKind, setLastByKind] = useState(loadLastSlotByKind)
   const [slotEditorOpen, setSlotEditorOpen] = useState(false)
   const [dragged, setDragged] = useState<Dragged | null>(null)
-  // the long-press menu's highlight and underline keep the PC pens (spec 3.4)
-  const [pens] = useState<Rgb[]>(loadHighlightPens)
-  const [lineColors] = useState(loadLineMarkupColors)
   const [strip, setStrip] = useState<StripTarget | null>(null)
-  const [noteDraft, setNoteDraft] = useState<{ pageIndex: number; at: [number, number] } | null>(
-    null,
-  )
+  const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null)
   const [thread, setThread] = useState<{ pageIndex: number; rootKey: string } | null>(null)
   const [savedAuthor, setSavedAuthor] = useState(loadAuthor)
   const [author, setAuthor] = useState(savedAuthor)
@@ -148,6 +152,10 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   editingRef.current = editing
   // the memo [Edit] asked to change while viewing: opened once editing is on
   const pendingEditThread = useRef<{ pageIndex: number; rootKey: string } | null>(null)
+  // a view-mode long-press entry, captured with its selection before the switch to edit
+  // clears the selection: done once when editing is on
+  const pendingSelectionWork = useRef<{ work: SelectionWork; sel: MarkupSelection } | null>(null)
+  const doSelectionWorkRef = useRef<(work: SelectionWork, sel: MarkupSelection) => void>(() => {})
   // "this page is all but empty of text: boxes" is said once per opened document
   const areaNoticeShown = useRef(false)
 
@@ -174,6 +182,9 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     const pending = pendingEditThread.current
     pendingEditThread.current = null
     if (pending) setThread(pending)
+    const work = pendingSelectionWork.current
+    pendingSelectionWork.current = null
+    if (work) doSelectionWorkRef.current(work.work, work.sel)
   }, [editing])
   // the strip belongs to the no-tool and highlighter states only
   useEffect(() => {
@@ -184,6 +195,7 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     setDragged(null)
     setStrip(null)
     setThread(null)
+    pendingSelectionWork.current = null
   }, [model])
 
   const world = useCallback(
@@ -221,30 +233,6 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     },
     [dispatch, services],
   )
-
-  const selectionMap = (sel: MarkupSelection) => new Map([[sel.pageIndex, sel.quads]])
-
-  /** The long-press menu's [Highlight]: the remembered PC pen by the PC rules. */
-  const applyPen = async (sel: MarkupSelection) => {
-    const pen = pens[0]
-    if (!editingRef.current || !sel.quads.length || !pen) return
-    await catalog.ensureSaved(sel.pageIndex)
-    if (!editingRef.current || services.getModel() !== model) return
-    const action = highlightPenAction(world(), selectionMap(sel), pen)
-    if (action.kind === 'remove') {
-      dispatch(action.ops)
-      return
-    }
-    await paint(pen, action.recolor, action.add)
-  }
-
-  /** The long-press menu's [Underline]: toggled in the remembered PC color. */
-  const applyLine = async (type: LineMarkupType, sel: MarkupSelection) => {
-    if (!editingRef.current || !sel.quads.length) return
-    await catalog.ensureSaved(sel.pageIndex)
-    if (!editingRef.current || services.getModel() !== model) return
-    dispatch(toggleMarkupOps(world(), selectionMap(sel), type, lineColors[type]).ops)
-  }
 
   const showAreaNotice = useCallback(() => {
     if (areaNoticeShown.current) return
@@ -305,6 +293,71 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     const ops = overlapPaintOps(plan, color, subjects)
     if (ops.length > 0) dispatch(ops)
   }
+
+  /**
+   * A long-press menu type entry (spec 3.4): the color of the slot last chosen for
+   * that type, by the overlap rules (never removes; a touched mark of the type is
+   * recolored whole; only uncovered text gets a new mark).
+   */
+  const paintSelection = async (type: MarkupType, sel: MarkupSelection) => {
+    if (!editingRef.current || !sel.quads.length) return
+    await catalog.ensureSaved(sel.pageIndex)
+    if (!editingRef.current || services.getModel() !== model) return
+    const color = colorForKind(type, slots, lastByKind)
+    const plan = planOverlapPaint(world(), {
+      pageIndex: sel.pageIndex,
+      quads: sel.quads,
+      type,
+      color,
+    })
+    await paintPlanned(plan, color)
+  }
+
+  /** The long-press menu's [Memo]: the new-memo window, then a memo linked to the text. */
+  const startLinkedMemo = async (sel: MarkupSelection) => {
+    const last = lastLineQuad(sel.quads)
+    if (!editingRef.current || !last) return
+    // the saved highlights decide whether the memo's light highlight is needed
+    await catalog.ensureSaved(sel.pageIndex)
+    if (!editingRef.current || services.getModel() !== model) return
+    setText('')
+    setNoteDraft({
+      pageIndex: sel.pageIndex,
+      at: noteAnchorFor(last, ctx.pageGeom(sel.pageIndex)),
+      quads: sel.quads,
+    })
+  }
+
+  const doSelectionWork = (work: SelectionWork, sel: MarkupSelection) => {
+    if (work === 'memo') void startLinkedMemo(sel)
+    else void paintSelection(work, sel)
+  }
+  doSelectionWorkRef.current = doSelectionWork
+
+  const selectionAction = (id: string, label: string, work: SelectionWork, more = false) => ({
+    id,
+    label,
+    ...(more ? { more } : {}),
+    run: (sel: PdfSelectedText) => doSelectionWork(work, sel),
+  })
+
+  /** While viewing: remember the work with its selection, then switch to edit (done there). */
+  const viewSelectionAction = (
+    id: string,
+    label: string,
+    work: SelectionWork,
+  ): PdfSelectionAction => ({
+    id,
+    label,
+    run: (sel) => {
+      if (!sel.quads.length) return
+      pendingSelectionWork.current = {
+        work,
+        sel: { pageIndex: sel.pageIndex, quads: sel.quads.map((q) => [...q]) },
+      }
+      ctx.enterEdit()
+    },
+  })
 
   const ensureSaved = useCallback((i: number) => void catalog.ensureSaved(i), [catalog])
   const ensureRuns = useCallback((i: number) => void catalog.ensureRuns(i), [catalog])
@@ -409,16 +462,30 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
     const contents = text.trim()
     if (!draft || !contents) return
     const name = rememberAuthor(author)
-    const ok = dispatch([
-      newNoteOp({
-        id: services.newId(),
-        pageIndex: draft.pageIndex,
-        at: draft.at,
-        contents,
-        author: name,
-        now: Date.now(),
-      }),
-    ])
+    const ok = dispatch(
+      draft.quads
+        ? // a memo on selected text: its light highlight and the memo in one step
+          linkedNoteOps({
+            world: world(),
+            pageIndex: draft.pageIndex,
+            quads: draft.quads,
+            noteId: services.newId(),
+            contents,
+            author: name,
+            now: Date.now(),
+            page: ctx.pageGeom(draft.pageIndex),
+          })
+        : [
+            newNoteOp({
+              id: services.newId(),
+              pageIndex: draft.pageIndex,
+              at: draft.at,
+              contents,
+              author: name,
+              now: Date.now(),
+            }),
+          ],
+    )
     if (!ok) return
     setNoteDraft(null)
     setText('')
@@ -726,16 +793,16 @@ export function useAnnotFeature(ctx: PdfFeatureContext): PdfFeatureChrome {
   return {
     blocksTextSelection: surface === 'note',
     textSelectionActions: [
-      {
-        id: 'highlight',
-        label: t('pdfAnnotHighlight'),
-        run: (sel) => applyPen(sel),
-      },
-      {
-        id: 'underline',
-        label: t('pdfAnnotUnderline'),
-        run: (sel) => applyLine('underline', sel),
-      },
+      selectionAction('highlight', t('pdfAnnotHighlight'), 'highlight'),
+      selectionAction('underline', t('pdfAnnotUnderline'), 'underline'),
+      selectionAction('memo', t('memoTitle'), 'memo'),
+      selectionAction('strikeout', t('pdfAnnotStrikeout'), 'strikeout', true),
+      selectionAction('squiggly', t('pdfAnnotSquiggly'), 'squiggly', true),
+    ],
+    viewTextSelectionActions: [
+      viewSelectionAction('highlight', t('pdfAnnotHighlight'), 'highlight'),
+      viewSelectionAction('underline', t('pdfAnnotUnderline'), 'underline'),
+      viewSelectionAction('memo', t('memoTitle'), 'memo'),
     ],
     // the bar takes the edit bar's place (one bottom bar, DESIGN.md); a wide window
     // keeps its toolbar under the header, so hiding it there would move the pages

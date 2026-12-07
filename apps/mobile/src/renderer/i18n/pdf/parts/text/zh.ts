@@ -20,4 +20,6 @@ export const zh = {
   pdfTextScannedPage: '此页没有文字。只能添加新文字。',
   pdfTextNoMatch: '无法修改此文字：在文档中找不到它。',
   pdfTextOverflow: '修改后的文字会与下方内容重叠，请缩短文字。',
+  pdfTextSelectionEdit: '修改文字',
+  pdfTextSelectionDelete: '删除文字',
 } as const

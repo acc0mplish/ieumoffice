@@ -21,4 +21,6 @@ export const ja = {
   pdfTextScannedPage: 'このページには文字がありません。新しい文字の追加のみできます。',
   pdfTextNoMatch: 'この文字は編集できません。文書内で見つかりませんでした。',
   pdfTextOverflow: '編集した文字が下の文字と重なります。文字を短くしてください。',
+  pdfTextSelectionEdit: '文字を修正',
+  pdfTextSelectionDelete: '文字を削除',
 } as const satisfies Record<keyof typeof zh, string>

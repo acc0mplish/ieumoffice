@@ -69,6 +69,8 @@ export interface SelectionMenuAction {
   readonly label: string
   readonly onPress: () => void
   readonly testId?: string
+  /** Drawn instead of the label, which stays its spoken name (a [More] or [Back] glyph). */
+  readonly icon?: ReactNode
 }
 
 /** An icon button of the menu's second row; the label is its spoken name. */
@@ -100,17 +102,30 @@ export function SelectionMenu({
   ref,
   testId,
 }: SelectionMenuProps) {
-  const textButtons = actions.map((action) => (
-    <button
-      key={action.id}
-      type="button"
-      className="ds-selection-menu-btn"
-      onClick={action.onPress}
-      data-testid={action.testId}
-    >
-      {action.label}
-    </button>
-  ))
+  const textButtons = actions.map((action) =>
+    action.icon ? (
+      <button
+        key={action.id}
+        type="button"
+        className="ds-selection-menu-btn ds-selection-menu-icon"
+        aria-label={action.label}
+        onClick={action.onPress}
+        data-testid={action.testId}
+      >
+        {action.icon}
+      </button>
+    ) : (
+      <button
+        key={action.id}
+        type="button"
+        className="ds-selection-menu-btn"
+        onClick={action.onPress}
+        data-testid={action.testId}
+      >
+        {action.label}
+      </button>
+    ),
+  )
   const rows = iconActions.length > 0
   return (
     <div
