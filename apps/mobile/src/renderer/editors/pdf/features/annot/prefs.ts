@@ -10,6 +10,14 @@ import {
   type LineMarkupType,
   type Rgb,
 } from '../../../../../../../pdf/src/renderer/selection-colors'
+import {
+  defaultPenSlots,
+  parseLastSlotByKind,
+  parsePenSlots,
+  parseSelectedSlot,
+  type LastSlotByKind,
+  type PenSlot,
+} from './penSlots'
 
 /** The key components/MemoSheet.tsx stores the memo author under (shared on purpose). */
 export const MEMO_AUTHOR_KEY = 'ieum.mobile.memoAuthor'
@@ -54,4 +62,40 @@ export function loadAuthor(): string {
 export function saveAuthor(name: string): void {
   const trimmed = name.trim()
   if (trimmed) write(MEMO_AUTHOR_KEY, trimmed)
+}
+
+// ── pen slots (spec 3.2, 3.4): mobile-only keys, the PC keys above stay as they are ──
+
+export const PEN_SLOTS_KEY = 'ieum.mobile.pdf.penSlots'
+export const PEN_SLOT_SELECTED_KEY = 'ieum.mobile.pdf.penSlotSelected'
+export const PEN_SLOT_LAST_BY_KIND_KEY = 'ieum.mobile.pdf.penSlotLastByKind'
+
+/**
+ * The four pen slots. Before any slots are saved, the first values apply, and the
+ * first two take the remembered PC highlighter pens when those were changed.
+ */
+export function loadPenSlots(): PenSlot[] {
+  const raw = read(PEN_SLOTS_KEY)
+  const legacy = read(HIGHLIGHT_PENS_KEY) === null ? undefined : loadHighlightPens()
+  return parsePenSlots(raw, defaultPenSlots(legacy))
+}
+
+export function savePenSlots(slots: readonly PenSlot[]): void {
+  write(PEN_SLOTS_KEY, JSON.stringify(slots))
+}
+
+export function loadSelectedPenSlot(): number {
+  return parseSelectedSlot(read(PEN_SLOT_SELECTED_KEY))
+}
+
+export function saveSelectedPenSlot(index: number): void {
+  write(PEN_SLOT_SELECTED_KEY, JSON.stringify(index))
+}
+
+export function loadLastSlotByKind(): LastSlotByKind {
+  return parseLastSlotByKind(read(PEN_SLOT_LAST_BY_KIND_KEY))
+}
+
+export function saveLastSlotByKind(last: LastSlotByKind): void {
+  write(PEN_SLOT_LAST_BY_KIND_KEY, JSON.stringify(last))
 }
