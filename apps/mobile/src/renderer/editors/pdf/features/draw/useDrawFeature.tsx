@@ -28,7 +28,7 @@ import {
 const NO_DRAWINGS: readonly LocalDrawing[] = []
 
 /** localStorage key: the "one finger draws, two fingers move" notice was shown (device only). */
-export const PEN_FIRST_HINT_KEY = 'ieum-mobile-pdf-pen-first-hint'
+export const PEN_FIRST_HINT_KEY = 'ieum.mobile.pdf.penFirstHint'
 
 function storage(): Storage | null {
   try {

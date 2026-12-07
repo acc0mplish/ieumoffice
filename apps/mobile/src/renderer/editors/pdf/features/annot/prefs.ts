@@ -42,16 +42,8 @@ export function loadHighlightPens(): Rgb[] {
   return parseHighlightPens(read(HIGHLIGHT_PENS_KEY))
 }
 
-export function saveHighlightPens(pens: readonly Rgb[]): void {
-  write(HIGHLIGHT_PENS_KEY, JSON.stringify(pens))
-}
-
 export function loadLineMarkupColors(): Record<LineMarkupType, Rgb> {
   return parseLineMarkupColors(read(LINE_MARKUP_COLORS_KEY))
-}
-
-export function saveLineMarkupColors(colors: Record<LineMarkupType, Rgb>): void {
-  write(LINE_MARKUP_COLORS_KEY, JSON.stringify(colors))
 }
 
 /** The remembered author name; '' when none (the save then uses the PC default). */
