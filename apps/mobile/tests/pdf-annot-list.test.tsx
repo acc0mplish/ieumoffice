@@ -376,6 +376,55 @@ describe('annotation list rows (spec 3.7)', () => {
     expect(listShape()).toEqual([`# ${t('pdfViewPageLabel', { page: 1 })}`, 'highlight'])
   })
 
+  it('follows page deletes, restores and moves made while the sheet is open', async () => {
+    const { doc, edit } = await startDoc(
+      await textPdf(['Hello world', 'Second page', 'Third page']),
+    )
+    // saved marks: their rows come from reading the pages
+    expect(
+      edit.services.dispatch([
+        markup(0, 'highlight', HELLO),
+        markup(1, 'underline', HELLO, RED),
+        markup(2, 'squiggly', HELLO),
+      ] as never).failures,
+    ).toEqual([])
+    expect(await edit.services.saveNow()).toBe(true)
+    expect(edit.services.dispatch([{ op: 'deletePage', pageIndex: 1 }] as never).failures).toEqual(
+      [],
+    )
+    const host = mount(doc, 'edit')
+    await openList(host)
+    const page = (n: number) => `# ${t('pdfViewPageLabel', { page: n })}`
+    expect(listShape()).toEqual([page(1), 'highlight', page(3), 'squiggly'])
+    const proxy = edit.getModel().proxy
+    const asked: number[] = []
+    const getPage = proxy.getPage.bind(proxy)
+    vi.spyOn(proxy, 'getPage').mockImplementation((n: number) => {
+      asked.push(n)
+      return getPage(n)
+    })
+    // undo brings page 2 back: its row shows while the sheet stays open
+    await act(async () => {
+      await edit.store.undo()
+    })
+    await settle(() => listShape().includes('underline') && listDone())
+    expect(listShape()).toEqual([page(1), 'highlight', page(2), 'underline', page(3), 'squiggly'])
+    // a move puts the rows in the new order
+    expect(
+      edit.services.dispatch([{ op: 'setPageOrder', order: [2, 0, 1] }] as never).failures,
+    ).toEqual([])
+    await settle(() => listShape()[1] === 'squiggly' && listDone())
+    expect(listShape()).toEqual([page(3), 'squiggly', page(1), 'highlight', page(2), 'underline'])
+    // deleting a page while open hides its rows
+    expect(edit.services.dispatch([{ op: 'deletePage', pageIndex: 0 }] as never).failures).toEqual(
+      [],
+    )
+    await settle(() => !listShape().includes('highlight'))
+    expect(listShape()).toEqual([page(3), 'squiggly', page(2), 'underline'])
+    // only the page that was never read is read; the others are not read again
+    expect(new Set(asked)).toEqual(new Set([2]))
+  }, 60_000)
+
   it('shows the empty state when there is nothing to list', async () => {
     const { doc } = await startDoc(await textPdf(['Hello world', 'Second page']))
     const host = mount(doc, 'view')

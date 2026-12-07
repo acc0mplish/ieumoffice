@@ -19,6 +19,7 @@ export const cs = {
   pdfAnnotSlotColor: 'Barva',
   pdfAnnotAreaNotice: 'Tato stránka nemá text, tažením se proto zvýrazní obdélník.',
   pdfAnnotAreaKindNotice: 'Místa bez textu se zvýrazní.',
+  pdfAnnotViewActionDropped: 'Úpravy se nezapnuly, takže se nic neoznačilo. Klepněte znovu.',
   pdfAnnotCloseBar: 'Zavřít',
   pdfAnnotStripLabel: 'Upravit označení',
   pdfAnnotStripAuthor: 'Označil(a) {name}',

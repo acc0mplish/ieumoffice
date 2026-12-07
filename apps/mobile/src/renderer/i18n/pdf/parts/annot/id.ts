@@ -19,6 +19,7 @@ export const id = {
   pdfAnnotSlotColor: 'Warna',
   pdfAnnotAreaNotice: 'Halaman ini tidak berisi teks, jadi seret akan menandai kotak.',
   pdfAnnotAreaKindNotice: 'Area tanpa teks ditandai dengan sorotan.',
+  pdfAnnotViewActionDropped: 'Mode edit tidak terbuka, jadi tidak ada yang ditandai. Ketuk lagi.',
   pdfAnnotCloseBar: 'Tutup',
   pdfAnnotStripLabel: 'Edit tanda',
   pdfAnnotStripAuthor: 'Ditandai oleh {name}',

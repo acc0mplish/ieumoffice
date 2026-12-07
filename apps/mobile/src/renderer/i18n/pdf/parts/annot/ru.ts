@@ -19,6 +19,8 @@ export const ru = {
   pdfAnnotSlotColor: 'Цвет',
   pdfAnnotAreaNotice: 'На этой странице нет текста, поэтому перетаскивание выделяет прямоугольник.',
   pdfAnnotAreaKindNotice: 'Места без текста выделяются маркером.',
+  pdfAnnotViewActionDropped:
+    'Режим правки не включился, поэтому ничего не отмечено. Нажмите ещё раз.',
   pdfAnnotCloseBar: 'Закрыть',
   pdfAnnotStripLabel: 'Изменить пометку',
   pdfAnnotStripAuthor: 'Пометку добавил(а) {name}',

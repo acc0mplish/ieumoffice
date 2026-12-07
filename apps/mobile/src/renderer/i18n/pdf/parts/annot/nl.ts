@@ -19,6 +19,8 @@ export const nl = {
   pdfAnnotSlotColor: 'Kleur',
   pdfAnnotAreaNotice: 'Deze pagina heeft geen tekst, dus slepen markeert een rechthoek.',
   pdfAnnotAreaKindNotice: 'Plekken zonder tekst worden gemarkeerd.',
+  pdfAnnotViewActionDropped:
+    'De bewerkmodus ging niet aan, dus er is niets gemarkeerd. Tik nog een keer.',
   pdfAnnotCloseBar: 'Sluiten',
   pdfAnnotStripLabel: 'Markering bewerken',
   pdfAnnotStripAuthor: 'Gemarkeerd door {name}',

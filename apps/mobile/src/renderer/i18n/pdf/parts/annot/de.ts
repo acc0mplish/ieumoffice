@@ -19,6 +19,8 @@ export const de = {
   pdfAnnotSlotColor: 'Farbe',
   pdfAnnotAreaNotice: 'Diese Seite hat keinen Text, daher wird ein Rechteck markiert.',
   pdfAnnotAreaKindNotice: 'Stellen ohne Text werden hervorgehoben.',
+  pdfAnnotViewActionDropped:
+    'Der Bearbeitungsmodus wurde nicht geöffnet, daher wurde nichts markiert. Bitte erneut tippen.',
   pdfAnnotCloseBar: 'Schließen',
   pdfAnnotStripLabel: 'Markierung bearbeiten',
   pdfAnnotStripAuthor: 'Markiert von {name}',
