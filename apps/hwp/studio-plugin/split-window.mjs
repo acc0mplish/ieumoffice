@@ -122,6 +122,12 @@ const CSS = `
   position: relative;
   margin: 0 auto;
 }
+.ieum-split-mirror-content > .ieum-split-overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
 .ieum-split-mirror-content > canvas {
   position: absolute;
   z-index: 0;
@@ -158,6 +164,26 @@ function ensureStyle(doc) {
   doc.head.appendChild(style)
 }
 
+/**
+ * Whether an element of the edited view's scroll content is drawn over the pages and belongs in
+ * the mirror too (pure): the selection, cell blocks, field markers, object frames, memo anchors,
+ * the app's change marks. Not the pages (anything holding a canvas), their placeholders, nor the
+ * caret, which only the edited pane shows.
+ */
+export function overlayToMirror(el) {
+  if (!el || el.tagName === 'CANVAS') return false
+  const cls = el.classList
+  if (
+    cls?.contains('page-placeholder') ||
+    cls?.contains('caret') ||
+    cls?.contains('caret-composition')
+  ) {
+    return false
+  }
+  if (typeof el.querySelector === 'function' && el.querySelector('canvas')) return false
+  return true
+}
+
 /** The second pane: the real view's pages, drawn again into a box of its own. */
 class MirrorView {
   constructor(doc, wasm, getInputHandler, realContainer) {
@@ -178,10 +204,44 @@ class MirrorView {
     this.settleTimer = 0
     this.lastZoom = null
     this.disposed = false
+    this.overlays = doc.createElement('div')
+    this.overlays.className = 'ieum-split-overlays'
+    this.content.appendChild(this.overlays)
+    this.overlaysDirty = true
     this.el.addEventListener('scroll', () => this.schedule(), { passive: true })
     const RO = doc.defaultView?.ResizeObserver
     this.resize = RO ? new RO(() => this.schedule()) : null
     this.resize?.observe(this.el)
+    // the edited view's selection, memo anchors and AI marks live in its scroll content, in the
+    // same coordinates as the mirror's: copy them over whenever they change
+    const MO = doc.defaultView?.MutationObserver
+    const realContent = realContainer.querySelector('#scroll-content')
+    this.watch = MO && realContent ? new MO(() => this.markOverlays()) : null
+    this.watch?.observe(realContent, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class', 'hidden'],
+    })
+  }
+
+  markOverlays() {
+    this.overlaysDirty = true
+    this.schedule()
+  }
+
+  /** Copies what the edited view draws over its pages, all but the pages and the caret. */
+  syncOverlays() {
+    this.overlaysDirty = false
+    const realContent = this.realContainer.querySelector('#scroll-content')
+    this.overlays.replaceChildren()
+    if (!realContent) return
+    for (const child of realContent.children) {
+      if (!overlayToMirror(child)) continue
+      const copy = child.cloneNode(true)
+      for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute?.('id')
+      this.overlays.appendChild(copy)
+    }
   }
 
   /** The document or its layout changed: every page is drawn again. */
@@ -269,10 +329,12 @@ class MirrorView {
         console.warn('[split-window] page draw failed:', err)
       }
     }
+    if (this.overlaysDirty) this.syncOverlays()
   }
 
   dispose() {
     this.disposed = true
+    this.watch?.disconnect()
     const win = this.doc.defaultView
     if (win) {
       if (this.frame) win.cancelAnimationFrame(this.frame)

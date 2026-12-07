@@ -18,6 +18,7 @@ import {
   installSplitWindowHost,
   installSplitWindowMenuItems,
   mirrorVisiblePages,
+  overlayToMirror,
   splitPlacement,
   splitWindowCommands,
   splitWindowOpen,
@@ -138,6 +139,43 @@ describe('the split layout', () => {
     expect(mirrorVisiblePages(vs, box)).toEqual([3, 4])
     expect(vs.getVisiblePages).toHaveBeenCalledWith(500, 700, 20, 600)
     expect(mirrorVisiblePages(null, box)).toEqual([])
+  })
+})
+
+describe('what the mirror copies over its pages', () => {
+  it('takes the selection, marks and anchors, but not pages, placeholders or the caret', () => {
+    const { document } = new JSDOM('<!doctype html><body></body>').window
+    const el = (html: string) => {
+      const box = document.createElement('div')
+      box.innerHTML = html
+      return box.firstElementChild
+    }
+    expect(overlayToMirror(el('<div class="selection-layer"><div></div></div>'))).toBe(true)
+    expect(overlayToMirror(el('<div class="ieum-mark"></div>'))).toBe(true)
+    expect(overlayToMirror(el('<canvas></canvas>'))).toBe(false)
+    expect(overlayToMirror(el('<div class="page-wrap"><canvas></canvas></div>'))).toBe(false)
+    expect(overlayToMirror(el('<div class="page-placeholder"></div>'))).toBe(false)
+    expect(overlayToMirror(el('<div class="caret"></div>'))).toBe(false)
+    expect(overlayToMirror(el('<div class="caret-composition"></div>'))).toBe(false)
+  })
+
+  it('copies them into the mirror without their ids, and again when they change', async () => {
+    const { win, doc, services, commands } = setup()
+    const content = doc.getElementById('scroll-content') as HTMLElement
+    content.insertAdjacentHTML(
+      'beforeend',
+      '<div class="selection-layer" id="sel"><div class="selection-highlight"></div></div><div class="caret"></div>',
+    )
+    commands[SPLIT_SIDE].execute(services)
+    await frame(win)
+    const copies = doc.querySelector('.ieum-split-overlays') as HTMLElement
+    expect(copies.querySelectorAll('.selection-highlight')).toHaveLength(1)
+    expect(copies.querySelector('.caret')).toBeNull()
+    expect(copies.querySelector('[id]')).toBeNull()
+    content.insertAdjacentHTML('beforeend', '<div class="ieum-mark"></div>')
+    await frame(win)
+    expect(copies.querySelectorAll('.ieum-mark')).toHaveLength(1)
+    commands[SPLIT_OFF].execute(services)
   })
 })
 
