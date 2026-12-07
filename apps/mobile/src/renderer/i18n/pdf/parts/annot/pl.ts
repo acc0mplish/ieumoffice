@@ -28,4 +28,8 @@ export const pl = {
   pdfAnnotAreaNotice: 'Ta strona nie ma tekstu, więc przeciągnięcie zaznacza prostokąt.',
   pdfAnnotAreaKindNotice: 'Miejsca bez tekstu są wyróżniane.',
   pdfAnnotCloseBar: 'Zamknij',
+  pdfAnnotStripLabel: 'Edytuj oznaczenie',
+  pdfAnnotStripAuthor: 'Oznaczone przez: {name}',
+  pdfAnnotAddNote: 'Dodaj notatkę',
+  pdfAnnotEditMemo: 'Edytuj',
 } as const satisfies Record<keyof typeof zh, string>

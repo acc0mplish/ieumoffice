@@ -27,4 +27,8 @@ export const zh = {
   pdfAnnotAreaNotice: '此页没有文字，拖动会涂出方框。',
   pdfAnnotAreaKindNotice: '没有文字的地方以高亮涂色。',
   pdfAnnotCloseBar: '关闭',
+  pdfAnnotStripLabel: '标注编辑',
+  pdfAnnotStripAuthor: '{name} 添加的标注',
+  pdfAnnotAddNote: '添加便笺',
+  pdfAnnotEditMemo: '编辑',
 } as const

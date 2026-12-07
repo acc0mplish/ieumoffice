@@ -27,4 +27,8 @@ export const zhTW = {
   pdfAnnotAreaNotice: '此頁沒有文字，拖曳會塗出方框。',
   pdfAnnotAreaKindNotice: '沒有文字的地方以螢光標示塗色。',
   pdfAnnotCloseBar: '關閉',
+  pdfAnnotStripLabel: '標註編輯',
+  pdfAnnotStripAuthor: '{name} 加上的標註',
+  pdfAnnotAddNote: '加上便箋',
+  pdfAnnotEditMemo: '編輯',
 } as const satisfies Record<keyof typeof zh, string>

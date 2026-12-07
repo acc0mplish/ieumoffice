@@ -28,4 +28,8 @@ export const ar = {
   pdfAnnotAreaNotice: 'لا يوجد نص في هذه الصفحة، لذا يُظلِّل السحب مستطيلًا.',
   pdfAnnotAreaKindNotice: 'تُظلَّل المناطق التي لا تحتوي على نص.',
   pdfAnnotCloseBar: 'إغلاق',
+  pdfAnnotStripLabel: 'تعديل العلامة',
+  pdfAnnotStripAuthor: 'علامة أضافها {name}',
+  pdfAnnotAddNote: 'إضافة ملاحظة',
+  pdfAnnotEditMemo: 'تعديل',
 } as const satisfies Record<keyof typeof zh, string>

@@ -28,4 +28,8 @@ export const ja = {
   pdfAnnotAreaNotice: 'このページには文字がないため、四角で塗ります。',
   pdfAnnotAreaKindNotice: '文字のない場所はハイライトで塗ります。',
   pdfAnnotCloseBar: '閉じる',
+  pdfAnnotStripLabel: 'マークの編集',
+  pdfAnnotStripAuthor: '{name} さんが付けたマーク',
+  pdfAnnotAddNote: 'メモを付ける',
+  pdfAnnotEditMemo: '編集',
 } as const satisfies Record<keyof typeof zh, string>

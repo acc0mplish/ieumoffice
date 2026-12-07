@@ -28,4 +28,8 @@ export const pt = {
   pdfAnnotAreaNotice: 'Esta página não tem texto, então arrastar destaca um retângulo.',
   pdfAnnotAreaKindNotice: 'Áreas sem texto são destacadas.',
   pdfAnnotCloseBar: 'Fechar',
+  pdfAnnotStripLabel: 'Editar marcação',
+  pdfAnnotStripAuthor: 'Marcado por {name}',
+  pdfAnnotAddNote: 'Adicionar nota',
+  pdfAnnotEditMemo: 'Editar',
 } as const satisfies Record<keyof typeof zh, string>

@@ -28,4 +28,8 @@ export const id = {
   pdfAnnotAreaNotice: 'Halaman ini tidak berisi teks, jadi seret akan menandai kotak.',
   pdfAnnotAreaKindNotice: 'Area tanpa teks ditandai dengan sorotan.',
   pdfAnnotCloseBar: 'Tutup',
+  pdfAnnotStripLabel: 'Edit tanda',
+  pdfAnnotStripAuthor: 'Ditandai oleh {name}',
+  pdfAnnotAddNote: 'Tambah catatan',
+  pdfAnnotEditMemo: 'Edit',
 } as const satisfies Record<keyof typeof zh, string>

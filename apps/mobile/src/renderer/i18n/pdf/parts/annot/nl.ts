@@ -28,4 +28,8 @@ export const nl = {
   pdfAnnotAreaNotice: 'Deze pagina heeft geen tekst, dus slepen markeert een rechthoek.',
   pdfAnnotAreaKindNotice: 'Plekken zonder tekst worden gemarkeerd.',
   pdfAnnotCloseBar: 'Sluiten',
+  pdfAnnotStripLabel: 'Markering bewerken',
+  pdfAnnotStripAuthor: 'Gemarkeerd door {name}',
+  pdfAnnotAddNote: 'Notitie toevoegen',
+  pdfAnnotEditMemo: 'Bewerken',
 } as const satisfies Record<keyof typeof zh, string>

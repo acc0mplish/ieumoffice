@@ -28,4 +28,8 @@ export const he = {
   pdfAnnotAreaNotice: 'אין טקסט בעמוד הזה, לכן גרירה מסמנת מלבן.',
   pdfAnnotAreaKindNotice: 'אזורים בלי טקסט מסומנים בהדגשה.',
   pdfAnnotCloseBar: 'סגירה',
+  pdfAnnotStripLabel: 'עריכת סימון',
+  pdfAnnotStripAuthor: 'סומן על ידי {name}',
+  pdfAnnotAddNote: 'הוספת הערה',
+  pdfAnnotEditMemo: 'עריכה',
 } as const satisfies Record<keyof typeof zh, string>

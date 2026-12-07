@@ -28,4 +28,8 @@ export const de = {
   pdfAnnotAreaNotice: 'Diese Seite hat keinen Text, daher wird ein Rechteck markiert.',
   pdfAnnotAreaKindNotice: 'Stellen ohne Text werden hervorgehoben.',
   pdfAnnotCloseBar: 'Schließen',
+  pdfAnnotStripLabel: 'Markierung bearbeiten',
+  pdfAnnotStripAuthor: 'Markiert von {name}',
+  pdfAnnotAddNote: 'Notiz hinzufügen',
+  pdfAnnotEditMemo: 'Bearbeiten',
 } as const satisfies Record<keyof typeof zh, string>

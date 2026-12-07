@@ -134,6 +134,7 @@ export function createPdfEditExtension(
       activeTool,
       toolActive: activeTool !== null && PDF_TOOL_FEATURES[activeTool] === feature,
       setActiveTool,
+      enterEdit: ctx.enterEdit,
       pageGeom,
       services: session.services,
     })

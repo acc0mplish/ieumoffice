@@ -28,4 +28,8 @@ export const vi = {
   pdfAnnotAreaNotice: 'Trang này không có chữ nên kéo sẽ tô thành hình chữ nhật.',
   pdfAnnotAreaKindNotice: 'Chỗ không có chữ sẽ được tô đánh dấu.',
   pdfAnnotCloseBar: 'Đóng',
+  pdfAnnotStripLabel: 'Sửa đánh dấu',
+  pdfAnnotStripAuthor: 'Do {name} đánh dấu',
+  pdfAnnotAddNote: 'Thêm ghi chú',
+  pdfAnnotEditMemo: 'Sửa',
 } as const satisfies Record<keyof typeof zh, string>
