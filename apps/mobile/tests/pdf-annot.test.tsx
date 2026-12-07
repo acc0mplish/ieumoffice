@@ -46,6 +46,7 @@ import {
 import type { PdfOpenedDocument } from '../src/renderer/editors/pdf/view/model'
 import { openPdfModel } from '../src/renderer/editors/pdf/view/openPdf'
 import { pcUnlockProbe } from '../src/renderer/editors/pdf/view/pcEngineHooks'
+import { swallowPressClick } from '../src/renderer/editors/pdf/features/annot/pressClickGuard'
 import { MobileLocaleProvider } from '../src/renderer/i18n'
 import { translateMobile } from '../src/renderer/i18n/strings'
 
@@ -881,5 +882,136 @@ describe('annot feature in the frame', () => {
     expect(q(document, `pdf-annot-delete-${key}`)).toBeNull()
     expect(q(document, 'pdf-annot-thread-text')).toBeNull()
     expect(edit.store.hasEdits()).toBe(false)
+  })
+})
+
+// ── a press that opens a window does not close it (I2, 3.9 P1) ────────────────
+
+describe('a press that opens a window leaves it open', () => {
+  it('eats only the trailing click of the press that armed it', () => {
+    const target = document.createElement('button')
+    document.body.appendChild(target)
+    const clicks = vi.fn()
+    target.addEventListener('click', clicks)
+    const realClick = () =>
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    try {
+      swallowPressClick()
+      target.click() // scripted (detail 0): goes through, the guard stays armed
+      realClick() // the press's own click: eaten
+      realClick() // the next one goes through
+      expect(clicks).toHaveBeenCalledTimes(2)
+
+      swallowPressClick()
+      target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      realClick() // a new press began: its click goes through
+      expect(clicks).toHaveBeenCalledTimes(3)
+
+      vi.useFakeTimers()
+      swallowPressClick()
+      vi.advanceTimersByTime(5000) // the press never produced a click
+      realClick()
+      expect(clicks).toHaveBeenCalledTimes(4)
+    } finally {
+      vi.useRealTimers()
+      target.remove()
+    }
+  })
+
+  type PointerKind = 'touch' | 'pen' | 'mouse'
+
+  function fire(target: Element, type: string, kind: PointerKind, x: number, y: number) {
+    const e = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+      // a real press's click carries its click count; a scripted .click() has 0
+      detail: type === 'click' ? 1 : 0,
+    })
+    Object.defineProperty(e, 'pointerType', { value: kind })
+    Object.defineProperty(e, 'pointerId', { value: 11 })
+    act(() => {
+      target.dispatchEvent(e)
+    })
+  }
+
+  /**
+   * One whole press in the order a device sends it: pointerdown → pointerup → click.
+   * As on the Android WebView, the trailing click lands on what is under the finger
+   * after pointerup — the backdrop of a modal sheet that just opened, if any.
+   */
+  function press(target: Element, kind: PointerKind, x: number, y: number) {
+    fire(target, 'pointerdown', kind, x, y)
+    fire(target, 'pointerup', kind, x, y)
+    const under = document.querySelector('.mobile-sheet-backdrop') ?? target
+    fire(under, 'click', kind, x, y)
+  }
+
+  async function openTool(host: HTMLElement) {
+    act(() => q(host, 'pdf-tool-highlighter')!.click())
+    await settle(() => q(host, 'pdf-annot-surface-0') !== null)
+    const page = host.querySelector<HTMLElement>('.m-pdf-page')!
+    const scale = parseFloat(page.style.width) / 400
+    return { surface: q(host, 'pdf-annot-surface-0')!, scale }
+  }
+
+  for (const kind of ['touch', 'pen', 'mouse'] as const) {
+    it(`keeps the markup window open after the ${kind} tap that opened it`, async () => {
+      const { doc, edit } = await startSavedDoc([
+        {
+          op: 'addMarkup',
+          markup: { pageIndex: 0, type: 'highlight', color: YELLOW, quads: QUADS },
+        },
+      ])
+      const host = mountWorkspace(doc)
+      const { surface, scale } = await openTool(host)
+      // the saved markups load on their own time: tap until one is found
+      await settle(() => {
+        press(surface, kind, 60 * scale, (500 - 405) * scale)
+        return q(document, 'pdf-annot-markup-sheet') !== null
+      })
+      // the window still works: its buttons take their own presses
+      act(() => q(document, 'pdf-annot-sheet-delete')!.click())
+      await settle(() => edit.services.getEdits().annotDeletes.length === 1)
+      expect(q(document, 'pdf-annot-markup-sheet')).toBeNull()
+    })
+  }
+
+  it('keeps the new-note window open after the tap that placed it', async () => {
+    const { doc } = await startDoc(await textPdf(['Hello world']))
+    const host = mountWorkspace(doc)
+    const { surface, scale } = await openTool(host)
+    act(() => q(host, 'pdf-annot-mode-note')!.click())
+    press(surface, 'touch', 100 * scale, 200 * scale)
+    expect(q(document, 'pdf-annot-note-sheet')).not.toBeNull()
+    expect(q(document, 'pdf-annot-note-text')).not.toBeNull()
+
+    // a later tap on the backdrop is a new press and closes it as before
+    press(q(document, 'pdf-annot-note-sheet')!, 'touch', 5, 5)
+    expect(q(document, 'pdf-annot-note-sheet')).toBeNull()
+  })
+
+  it('keeps a note thread open after the tap on its pin', async () => {
+    const { doc, edit } = await startSavedDoc([
+      newNoteOp({
+        id: 'n1',
+        pageIndex: 0,
+        at: [100, 300],
+        contents: 'Saved',
+        author: 'Lee',
+        now: 5,
+      }),
+    ])
+    const host = mountWorkspace(doc)
+    const { notes } = await loadSavedAnnots(edit.getModel().proxy, 0)
+    const key = `S${notes[0]!.objNum}`
+    await settle(() => q(host, `pdf-annot-pin-${key}`) !== null)
+    const pin = q(host, `pdf-annot-pin-${key}`)!
+    fire(pin, 'pointerdown', 'touch', 10, 10)
+    fire(pin, 'pointerup', 'touch', 10, 10)
+    fire(pin, 'click', 'touch', 10, 10)
+    expect(q(document, 'pdf-annot-thread-sheet')).not.toBeNull()
+    expect(q(document, `pdf-annot-comment-${key}`)).not.toBeNull()
   })
 })
