@@ -43,4 +43,13 @@ export const vi = {
   homeSetStorageClearAction: 'Xóa',
   homeSetStorageCleared: 'Đã giải phóng {size}.',
   homeSetFailed: 'Không thực hiện được. Hãy thử lại sau giây lát.',
+  homeSetUpdateNotice: 'Thông báo phiên bản mới',
+  homeSetUpdateNoticeDesc: 'Báo trên màn hình chính khi cửa hàng có phiên bản mới.',
+  homeUpdateAvailable: 'Đã có phiên bản mới.',
+  homeUpdateAvailableVersion: 'Đã có phiên bản {version}.',
+  homeUpdateAction: 'Cập nhật',
+  homeUpdateCheck: 'Kiểm tra phiên bản mới',
+  homeUpdateLatest: 'Bạn đang dùng phiên bản mới nhất.',
+  homeUpdateUnknown: 'Hiện không thể kiểm tra phiên bản mới.',
+  homeUpdateStartFailed: 'Không mở được cửa hàng.',
 } as const satisfies Record<keyof typeof zh, string>

@@ -41,4 +41,13 @@ export const th = {
   homeSetStorageClearAction: 'ล้าง',
   homeSetStorageCleared: 'เพิ่มพื้นที่ว่าง {size} แล้ว',
   homeSetFailed: 'ทำไม่สำเร็จ ลองอีกครั้งในอีกสักครู่',
+  homeSetUpdateNotice: 'แจ้งเตือนเวอร์ชันใหม่',
+  homeSetUpdateNoticeDesc: 'แจ้งที่หน้าหลักเมื่อสโตร์มีเวอร์ชันใหม่',
+  homeUpdateAvailable: 'มีเวอร์ชันใหม่แล้ว',
+  homeUpdateAvailableVersion: 'มีเวอร์ชัน {version} แล้ว',
+  homeUpdateAction: 'อัปเดต',
+  homeUpdateCheck: 'ตรวจหาเวอร์ชันใหม่',
+  homeUpdateLatest: 'คุณใช้เวอร์ชันล่าสุดอยู่',
+  homeUpdateUnknown: 'ตอนนี้ตรวจหาเวอร์ชันใหม่ไม่ได้',
+  homeUpdateStartFailed: 'เปิดสโตร์ไม่ได้',
 } as const satisfies Record<keyof typeof zh, string>
