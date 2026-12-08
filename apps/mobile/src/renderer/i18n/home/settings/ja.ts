@@ -43,4 +43,13 @@ export const ja = {
   homeSetStorageClearAction: '削除',
   homeSetStorageCleared: '{size}を空けました。',
   homeSetFailed: '処理できませんでした。少し待ってからもう一度お試しください。',
+  homeSetUpdateNotice: '新しいバージョンの通知',
+  homeSetUpdateNoticeDesc: 'ストアに新しいバージョンが出たらホームでお知らせします。',
+  homeUpdateAvailable: '新しいバージョンがあります。',
+  homeUpdateAvailableVersion: '新しいバージョン {version} があります。',
+  homeUpdateAction: 'アップデート',
+  homeUpdateCheck: '新しいバージョンを確認',
+  homeUpdateLatest: '最新のバージョンです。',
+  homeUpdateUnknown: 'いまは新しいバージョンを確認できません。',
+  homeUpdateStartFailed: 'ストアを開けませんでした。',
 } as const satisfies Record<keyof typeof zh, string>

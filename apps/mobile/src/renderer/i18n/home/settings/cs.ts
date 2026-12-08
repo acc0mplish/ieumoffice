@@ -43,4 +43,13 @@ export const cs = {
   homeSetStorageClearAction: 'Smazat',
   homeSetStorageCleared: 'Uvolněno {size}.',
   homeSetFailed: 'Nepodařilo se to. Zkuste to za chvíli znovu.',
+  homeSetUpdateNotice: 'Upozornění na novou verzi',
+  homeSetUpdateNoticeDesc: 'Upozornit na domovské obrazovce, když obchod nabízí novou verzi.',
+  homeUpdateAvailable: 'Je k dispozici nová verze.',
+  homeUpdateAvailableVersion: 'Je k dispozici verze {version}.',
+  homeUpdateAction: 'Aktualizovat',
+  homeUpdateCheck: 'Zkontrolovat novou verzi',
+  homeUpdateLatest: 'Máte nejnovější verzi.',
+  homeUpdateUnknown: 'Novou verzi teď nelze zkontrolovat.',
+  homeUpdateStartFailed: 'Obchod se nepodařilo otevřít.',
 } as const satisfies Record<keyof typeof zh, string>

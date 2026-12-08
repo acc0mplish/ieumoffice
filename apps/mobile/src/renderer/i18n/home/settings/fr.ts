@@ -44,4 +44,13 @@ export const fr = {
   homeSetStorageClearAction: 'Effacer',
   homeSetStorageCleared: '{size} libérés.',
   homeSetFailed: "L'opération a échoué. Réessayez dans un instant.",
+  homeSetUpdateNotice: 'Avis de nouvelle version',
+  homeSetUpdateNoticeDesc: 'Me prévenir sur l’accueil quand le store propose une nouvelle version.',
+  homeUpdateAvailable: 'Une nouvelle version est disponible.',
+  homeUpdateAvailableVersion: 'La version {version} est disponible.',
+  homeUpdateAction: 'Mettre à jour',
+  homeUpdateCheck: 'Rechercher une nouvelle version',
+  homeUpdateLatest: 'Vous avez la dernière version.',
+  homeUpdateUnknown: 'Impossible de vérifier les nouvelles versions pour le moment.',
+  homeUpdateStartFailed: 'Impossible d’ouvrir le store.',
 } as const satisfies Record<keyof typeof zh, string>

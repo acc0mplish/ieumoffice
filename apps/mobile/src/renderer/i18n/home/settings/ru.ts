@@ -44,4 +44,13 @@ export const ru = {
   homeSetStorageClearAction: 'Удалить',
   homeSetStorageCleared: 'Освобождено {size}.',
   homeSetFailed: 'Не получилось. Попробуйте ещё раз чуть позже.',
+  homeSetUpdateNotice: 'Уведомление о новой версии',
+  homeSetUpdateNoticeDesc: 'Сообщать на главном экране, когда в магазине выходит новая версия.',
+  homeUpdateAvailable: 'Доступна новая версия.',
+  homeUpdateAvailableVersion: 'Доступна версия {version}.',
+  homeUpdateAction: 'Обновить',
+  homeUpdateCheck: 'Проверить новую версию',
+  homeUpdateLatest: 'У вас последняя версия.',
+  homeUpdateUnknown: 'Сейчас не удаётся проверить новую версию.',
+  homeUpdateStartFailed: 'Не удалось открыть магазин.',
 } as const satisfies Record<keyof typeof zh, string>

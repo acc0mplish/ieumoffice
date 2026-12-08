@@ -44,4 +44,13 @@ export const ms = {
   homeSetStorageClearAction: 'Kosongkan',
   homeSetStorageCleared: '{size} dikosongkan.',
   homeSetFailed: 'Tidak berjaya. Cuba lagi sebentar lagi.',
+  homeSetUpdateNotice: 'Notis versi baharu',
+  homeSetUpdateNoticeDesc: 'Beritahu di skrin utama apabila kedai mempunyai versi baharu.',
+  homeUpdateAvailable: 'Versi baharu tersedia.',
+  homeUpdateAvailableVersion: 'Versi {version} tersedia.',
+  homeUpdateAction: 'Kemas kini',
+  homeUpdateCheck: 'Semak versi baharu',
+  homeUpdateLatest: 'Anda menggunakan versi terkini.',
+  homeUpdateUnknown: 'Tidak dapat menyemak versi baharu sekarang.',
+  homeUpdateStartFailed: 'Tidak dapat membuka kedai.',
 } as const satisfies Record<keyof typeof zh, string>

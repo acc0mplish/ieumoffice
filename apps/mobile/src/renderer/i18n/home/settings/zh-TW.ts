@@ -38,4 +38,13 @@ export const zhTW = {
   homeSetStorageClearAction: '清除',
   homeSetStorageCleared: '已釋放 {size}。',
   homeSetFailed: '無法完成。請稍後再試。',
+  homeSetUpdateNotice: '新版本通知',
+  homeSetUpdateNoticeDesc: '商店有新版本時在主畫面通知。',
+  homeUpdateAvailable: '有新版本可用。',
+  homeUpdateAvailableVersion: '新版本 {version} 可用。',
+  homeUpdateAction: '更新',
+  homeUpdateCheck: '檢查新版本',
+  homeUpdateLatest: '已是最新版本。',
+  homeUpdateUnknown: '目前無法檢查新版本。',
+  homeUpdateStartFailed: '無法開啟商店。',
 } as const satisfies Record<keyof typeof zh, string>
