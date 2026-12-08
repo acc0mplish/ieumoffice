@@ -42,4 +42,13 @@ export const he = {
   homeSetStorageClearAction: 'מחיקה',
   homeSetStorageCleared: 'התפנו {size}.',
   homeSetFailed: 'הפעולה לא הצליחה. נסו שוב בעוד רגע.',
+  homeSetUpdateNotice: 'הודעה על גרסה חדשה',
+  homeSetUpdateNoticeDesc: 'להודיע במסך הבית כשבחנות יש גרסה חדשה.',
+  homeUpdateAvailable: 'יש גרסה חדשה.',
+  homeUpdateAvailableVersion: 'גרסה {version} זמינה.',
+  homeUpdateAction: 'עדכון',
+  homeUpdateCheck: 'בדיקת גרסה חדשה',
+  homeUpdateLatest: 'יש לך את הגרסה העדכנית.',
+  homeUpdateUnknown: 'אי אפשר לבדוק כרגע אם יש גרסה חדשה.',
+  homeUpdateStartFailed: 'לא ניתן לפתוח את החנות.',
 } as const satisfies Record<keyof typeof zh, string>

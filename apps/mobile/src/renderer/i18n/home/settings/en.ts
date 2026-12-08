@@ -42,4 +42,13 @@ export const en = {
   homeSetStorageClearAction: 'Clear',
   homeSetStorageCleared: 'Freed {size}.',
   homeSetFailed: "That didn't work. Try again in a moment.",
+  homeSetUpdateNotice: 'New version notice',
+  homeSetUpdateNoticeDesc: 'Tell me on the home screen when the store has a new version.',
+  homeUpdateAvailable: 'A new version is available.',
+  homeUpdateAvailableVersion: 'Version {version} is available.',
+  homeUpdateAction: 'Update',
+  homeUpdateCheck: 'Check for a new version',
+  homeUpdateLatest: 'You have the latest version.',
+  homeUpdateUnknown: 'Can’t check for a new version right now.',
+  homeUpdateStartFailed: 'Couldn’t open the store.',
 } as const satisfies Record<keyof typeof zh, string>

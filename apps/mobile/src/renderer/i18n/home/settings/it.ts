@@ -44,4 +44,13 @@ export const it = {
   homeSetStorageClearAction: 'Cancella',
   homeSetStorageCleared: 'Liberati {size}.',
   homeSetFailed: "Non è stato possibile completare l'operazione. Riprova tra poco.",
+  homeSetUpdateNotice: 'Avviso nuova versione',
+  homeSetUpdateNoticeDesc: 'Avvisami nella home quando lo store ha una nuova versione.',
+  homeUpdateAvailable: 'È disponibile una nuova versione.',
+  homeUpdateAvailableVersion: 'È disponibile la versione {version}.',
+  homeUpdateAction: 'Aggiorna',
+  homeUpdateCheck: 'Cerca una nuova versione',
+  homeUpdateLatest: 'Hai la versione più recente.',
+  homeUpdateUnknown: 'Al momento non è possibile cercare nuove versioni.',
+  homeUpdateStartFailed: 'Impossibile aprire lo store.',
 } as const satisfies Record<keyof typeof zh, string>

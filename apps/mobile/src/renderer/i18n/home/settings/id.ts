@@ -44,4 +44,13 @@ export const id = {
   homeSetStorageClearAction: 'Hapus',
   homeSetStorageCleared: '{size} dikosongkan.',
   homeSetFailed: 'Tidak berhasil. Coba lagi sebentar lagi.',
+  homeSetUpdateNotice: 'Pemberitahuan versi baru',
+  homeSetUpdateNoticeDesc: 'Beri tahu di beranda saat toko memiliki versi baru.',
+  homeUpdateAvailable: 'Versi baru tersedia.',
+  homeUpdateAvailableVersion: 'Versi {version} tersedia.',
+  homeUpdateAction: 'Perbarui',
+  homeUpdateCheck: 'Periksa versi baru',
+  homeUpdateLatest: 'Anda memakai versi terbaru.',
+  homeUpdateUnknown: 'Tidak dapat memeriksa versi baru saat ini.',
+  homeUpdateStartFailed: 'Tidak dapat membuka toko.',
 } as const satisfies Record<keyof typeof zh, string>

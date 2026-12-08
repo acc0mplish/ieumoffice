@@ -37,4 +37,13 @@ export const zh = {
   homeSetStorageClearAction: '清除',
   homeSetStorageCleared: '已释放 {size}。',
   homeSetFailed: '操作未完成。请稍后再试。',
+  homeSetUpdateNotice: '新版本提醒',
+  homeSetUpdateNoticeDesc: '商店有新版本时在主屏幕提醒。',
+  homeUpdateAvailable: '有新版本可用。',
+  homeUpdateAvailableVersion: '新版本 {version} 可用。',
+  homeUpdateAction: '更新',
+  homeUpdateCheck: '检查新版本',
+  homeUpdateLatest: '已是最新版本。',
+  homeUpdateUnknown: '暂时无法检查新版本。',
+  homeUpdateStartFailed: '无法打开商店。',
 } as const

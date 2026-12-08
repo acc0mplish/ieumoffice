@@ -43,4 +43,13 @@ export const hi = {
   homeSetStorageClearAction: 'मिटाएँ',
   homeSetStorageCleared: '{size} जगह खाली हुई।',
   homeSetFailed: 'यह नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।',
+  homeSetUpdateNotice: 'नए संस्करण की सूचना',
+  homeSetUpdateNoticeDesc: 'स्टोर में नया संस्करण आने पर होम स्क्रीन पर बताएँ।',
+  homeUpdateAvailable: 'नया संस्करण उपलब्ध है।',
+  homeUpdateAvailableVersion: 'संस्करण {version} उपलब्ध है।',
+  homeUpdateAction: 'अपडेट करें',
+  homeUpdateCheck: 'नया संस्करण देखें',
+  homeUpdateLatest: 'आपके पास नवीनतम संस्करण है।',
+  homeUpdateUnknown: 'अभी नया संस्करण नहीं देखा जा सकता।',
+  homeUpdateStartFailed: 'स्टोर नहीं खुल सका।',
 } as const satisfies Record<keyof typeof zh, string>

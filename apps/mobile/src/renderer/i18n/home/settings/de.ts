@@ -44,4 +44,13 @@ export const de = {
   homeSetStorageClearAction: 'Löschen',
   homeSetStorageCleared: '{size} freigegeben.',
   homeSetFailed: 'Das hat nicht geklappt. Versuchen Sie es gleich noch einmal.',
+  homeSetUpdateNotice: 'Hinweis auf neue Version',
+  homeSetUpdateNoticeDesc: 'Auf dem Startbildschirm melden, wenn der Store eine neue Version hat.',
+  homeUpdateAvailable: 'Eine neue Version ist verfügbar.',
+  homeUpdateAvailableVersion: 'Version {version} ist verfügbar.',
+  homeUpdateAction: 'Aktualisieren',
+  homeUpdateCheck: 'Nach neuer Version suchen',
+  homeUpdateLatest: 'Sie haben die neueste Version.',
+  homeUpdateUnknown: 'Neue Versionen können gerade nicht geprüft werden.',
+  homeUpdateStartFailed: 'Der Store konnte nicht geöffnet werden.',
 } as const satisfies Record<keyof typeof zh, string>

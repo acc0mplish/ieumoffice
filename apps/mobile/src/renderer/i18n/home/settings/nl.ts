@@ -44,4 +44,13 @@ export const nl = {
   homeSetStorageClearAction: 'Wissen',
   homeSetStorageCleared: '{size} vrijgemaakt.',
   homeSetFailed: 'Dat is niet gelukt. Probeer het zo opnieuw.',
+  homeSetUpdateNotice: 'Melding nieuwe versie',
+  homeSetUpdateNoticeDesc: 'Op het startscherm melden wanneer de store een nieuwe versie heeft.',
+  homeUpdateAvailable: 'Er is een nieuwe versie beschikbaar.',
+  homeUpdateAvailableVersion: 'Versie {version} is beschikbaar.',
+  homeUpdateAction: 'Bijwerken',
+  homeUpdateCheck: 'Zoeken naar nieuwe versie',
+  homeUpdateLatest: 'Je hebt de nieuwste versie.',
+  homeUpdateUnknown: 'Kan nu niet zoeken naar een nieuwe versie.',
+  homeUpdateStartFailed: 'Kan de store niet openen.',
 } as const satisfies Record<keyof typeof zh, string>

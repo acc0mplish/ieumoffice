@@ -42,4 +42,13 @@ export const tr = {
   homeSetStorageClearAction: 'Temizle',
   homeSetStorageCleared: '{size} boşaltıldı.',
   homeSetFailed: 'Bu işlem yapılamadı. Biraz sonra yeniden deneyin.',
+  homeSetUpdateNotice: 'Yeni sürüm bildirimi',
+  homeSetUpdateNoticeDesc: 'Mağazada yeni sürüm çıktığında ana ekranda haber ver.',
+  homeUpdateAvailable: 'Yeni bir sürüm var.',
+  homeUpdateAvailableVersion: '{version} sürümü çıktı.',
+  homeUpdateAction: 'Güncelle',
+  homeUpdateCheck: 'Yeni sürümü denetle',
+  homeUpdateLatest: 'En son sürümü kullanıyorsunuz.',
+  homeUpdateUnknown: 'Şu anda yeni sürüm denetlenemiyor.',
+  homeUpdateStartFailed: 'Mağaza açılamadı.',
 } as const satisfies Record<keyof typeof zh, string>
